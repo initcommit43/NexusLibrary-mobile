@@ -1,0 +1,44 @@
+name: nexus_library
+description: "Flutter client for NexusLibrary, a media tracker for games, films, TV, anime, manga and books."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.2
+
+# Versions are pinned exactly, not floated. A Flutter app ships its dependencies
+# inside the binary, so a surprise transitive bump can only be fixed by a new release.
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: 1.0.9
+
+  # State and DI.
+  flutter_riverpod: 3.4.2
+  riverpod_annotation: 4.0.6
+
+  # HTTP. Chosen over `http` for interceptors, which the access-token refresh needs.
+  dio: 5.11.0
+
+  # Keychain on iOS, EncryptedSharedPreferences on Android. Tokens go nowhere else.
+  flutter_secure_storage: 11.0.0
+
+  go_router: 18.0.1
+  json_annotation: 4.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: 6.0.0
+  build_runner: 2.16.1
+  riverpod_generator: 4.0.8
+  json_serializable: 6.14.1
+
+  # Runs on the analyzer's native plugin host; needs no custom_lint since 3.x.
+  riverpod_lint: 3.1.8
+
+flutter:
+  uses-material-design: true

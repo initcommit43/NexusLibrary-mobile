@@ -1,0 +1,27 @@
+include: package:flutter_lints/flutter.yaml
+
+plugins:
+  riverpod_lint: 3.1.8
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - build/**
+    - android/**
+    - ios/**
+  errors:
+    # Generated code is committed, so CI never has to run build_runner.
+    # Treat anything that would ship a broken build as fatal.
+    invalid_annotation_target: ignore
+    missing_required_param: error
+    missing_return: error
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print
+    - prefer_single_quotes
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - unawaited_futures
+    - use_super_parameters
