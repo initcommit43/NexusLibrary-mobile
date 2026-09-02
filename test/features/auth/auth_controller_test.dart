@@ -1,0 +1,129 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_library/src/core/config/app_config.dart';
+import 'package:nexus_library/src/core/network/api_client.dart';
+import 'package:nexus_library/src/core/storage/token_store.dart';
+import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/data/auth_api.dart';
+import 'package:nexus_library/src/features/auth/data/auth_interceptor.dart';
+
+const Map<String, dynamic> _user = <String, dynamic>{
+  'id': 1,
+  'email': 'reader@example.com',
+  'username': 'reader',
+};
+
+class _Server implements HttpClientAdapter {
+  bool refreshSucceeds = true;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path == '/auth/refresh' && !refreshSucceeds) {
+      return ResponseBody.fromString(
+        jsonEncode(<String, dynamic>{'message': 'Session expired.'}),
+        401,
+        headers: <String, List<String>>{
+          Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+        },
+      );
+    }
+    return ResponseBody.fromString(
+      jsonEncode(<String, dynamic>{
+        'accessToken': 'access-2',
+        'refreshToken': 'refresh-2',
+        'user': _user,
+      }),
+      200,
+      headers: <String, List<String>>{
+        Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  late _Server server;
+  late TokenStore tokens;
+  late ProviderContainer container;
+
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues(<String, String>{});
+    server = _Server();
+    tokens = TokenStore();
+
+    Dio client() => Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'))
+      ..httpClientAdapter = server;
+
+    final authApi = AuthApi(client());
+    container = ProviderContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(AppConfig.forOrigin('https://example.test')),
+        tokenStoreProvider.overrideWithValue(tokens),
+        authApiProvider.overrideWithValue(authApi),
+        authInterceptorProvider.overrideWithValue(
+          AuthInterceptor(
+            authApi: authApi,
+            tokens: tokens,
+            replayClient: client(),
+            onSessionLost: () {},
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+  });
+
+  test('starts signed out when the keychain holds nothing', () async {
+    expect(await container.read(authControllerProvider.future), isNull);
+  });
+
+  test('restores a session from the stored token and keeps the rotated one', () async {
+    await tokens.write('refresh-1');
+
+    final user = await container.read(authControllerProvider.future);
+
+    expect(user?.username, 'reader');
+    expect(await tokens.read(), 'refresh-2');
+  });
+
+  test('discards a token the server refuses instead of retrying it forever', () async {
+    await tokens.write('stale');
+    server.refreshSucceeds = false;
+
+    expect(await container.read(authControllerProvider.future), isNull);
+    expect(await tokens.read(), isNull);
+  });
+
+  test('signing in stores the refresh token', () async {
+    await container.read(authControllerProvider.future);
+
+    await container
+        .read(authControllerProvider.notifier)
+        .signIn(email: 'reader@example.com', password: 'correct-horse');
+
+    expect(container.read(authControllerProvider).value?.username, 'reader');
+    expect(await tokens.read(), 'refresh-2');
+  });
+
+  test('signing out empties the keychain and the state', () async {
+    await tokens.write('refresh-1');
+    await container.read(authControllerProvider.future);
+
+    await container.read(authControllerProvider.notifier).signOut();
+
+    expect(container.read(authControllerProvider).value, isNull);
+    expect(await tokens.read(), isNull);
+  });
+}
