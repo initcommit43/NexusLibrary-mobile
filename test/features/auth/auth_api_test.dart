@@ -1,0 +1,212 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_library/src/features/auth/data/auth_api.dart';
+import 'package:nexus_library/src/features/auth/data/auth_exception.dart';
+
+/// Answers requests from a script instead of a socket, so the tests exercise the real Dio
+/// pipeline without a server.
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this.respond);
+
+  final ResponseBody Function(RequestOptions options) respond;
+  final List<RequestOptions> received = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    received.add(options);
+    return respond(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _json(Map<String, dynamic> body, {int status = 200}) => ResponseBody.fromString(
+  jsonEncode(body),
+  status,
+  headers: <String, List<String>>{
+    Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+  },
+);
+
+({AuthApi api, _FakeAdapter adapter}) _build(
+  ResponseBody Function(RequestOptions options) respond,
+) {
+  final adapter = _FakeAdapter(respond);
+  final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'))
+    ..httpClientAdapter = adapter;
+  return (api: AuthApi(dio), adapter: adapter);
+}
+
+const Map<String, dynamic> _user = <String, dynamic>{
+  'id': 1,
+  'email': 'reader@example.com',
+  'username': 'reader',
+};
+
+void main() {
+  group('login', () {
+    test('identifies itself as a native client', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'accessToken': 'access',
+          'refreshToken': 'refresh',
+          'user': _user,
+        }),
+      );
+
+      await built.api.login(email: 'reader@example.com', password: 'correct-horse');
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(sent['client'], 'NATIVE');
+    });
+
+    test('returns both tokens and the user', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'accessToken': 'access',
+          'refreshToken': 'refresh',
+          'user': _user,
+        }),
+      );
+
+      final session = await built.api.login(
+        email: 'reader@example.com',
+        password: 'correct-horse',
+      );
+
+      expect(session.accessToken, 'access');
+      expect(session.refreshToken, 'refresh');
+      expect(session.user.username, 'reader');
+    });
+
+    test('rejects a browser session rather than carrying a null inward', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{'accessToken': 'access', 'user': _user}),
+      );
+
+      await expectLater(
+        built.api.login(email: 'reader@example.com', password: 'correct-horse'),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.message,
+            'message',
+            contains('browser session'),
+          ),
+        ),
+      );
+    });
+
+    test('prefers the server wording over an invented one', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{'message': 'Email or password is incorrect.'}, status: 401),
+      );
+
+      await expectLater(
+        built.api.login(email: 'reader@example.com', password: 'wrong'),
+        throwsA(
+          isA<AuthException>()
+              .having((e) => e.message, 'message', 'Email or password is incorrect.')
+              .having((e) => e.isSessionExpired, 'isSessionExpired', isTrue),
+        ),
+      );
+    });
+
+    test('reports unreachability rather than a status it never got', () async {
+      final built = _build(
+        (options) => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'no route to host',
+        ),
+      );
+
+      await expectLater(
+        built.api.login(email: 'reader@example.com', password: 'correct-horse'),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.message,
+            'message',
+            contains('Could not reach'),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('register', () {
+    test('surfaces per-field errors so a form can point at them', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'message': 'Please check the highlighted fields.',
+          'fieldErrors': <String, dynamic>{'username': 'is already taken'},
+        }, status: 409),
+      );
+
+      await expectLater(
+        built.api.register(
+          email: 'reader@example.com',
+          username: 'reader',
+          password: 'correct-horse-battery',
+        ),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.fieldErrors,
+            'fieldErrors',
+            <String, String>{'username': 'is already taken'},
+          ),
+        ),
+      );
+    });
+  });
+
+  group('refresh', () {
+    test('presents the stored token and returns the rotated one', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'accessToken': 'access-2',
+          'refreshToken': 'refresh-2',
+          'user': _user,
+        }),
+      );
+
+      final session = await built.api.refresh('refresh-1');
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(sent['refreshToken'], 'refresh-1');
+      expect(session.refreshToken, 'refresh-2');
+    });
+  });
+
+  group('logout', () {
+    test('does not fail when the network does', () async {
+      final built = _build(
+        (options) => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'offline',
+        ),
+      );
+
+      await expectLater(built.api.logout('refresh'), completes);
+    });
+  });
+
+  group('logoutEverywhere', () {
+    test('reports failure, since a lost phone depends on it', () async {
+      final built = _build(
+        (options) => throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'offline',
+        ),
+      );
+
+      await expectLater(built.api.logoutEverywhere(), throwsA(isA<AuthException>()));
+    });
+  });
+}
