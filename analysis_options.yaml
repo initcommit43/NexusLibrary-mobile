@@ -18,10 +18,14 @@ analyzer:
 
 linter:
   rules:
-    - always_declare_return_types
-    - avoid_print
-    - prefer_single_quotes
-    - prefer_const_constructors
-    - prefer_const_declarations
-    - unawaited_futures
-    - use_super_parameters
+    always_declare_return_types: true
+    avoid_print: true
+    prefer_single_quotes: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    unawaited_futures: true
+    use_super_parameters: true
+
+    # Unsatisfiable for a private field taken as a named parameter: Dart forbids a named
+    # parameter beginning with an underscore, so there is no initializing formal to prefer.
+    prefer_initializing_formals: false
