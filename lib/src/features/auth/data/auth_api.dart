@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../core/network/api_failure.dart';
 import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
+import 'session_wire.dart';
 
 /// The auth endpoints, spoken as a native client.
 ///
@@ -11,19 +12,13 @@ import '../domain/auth_user.dart';
 class AuthApi {
   AuthApi(this._dio);
 
-  /// `dev.nexus.auth.AuthClient.NATIVE`. Omitting it makes the server treat the caller as a
-  /// browser and answer with no refresh token at all — the field is absent rather than null,
-  /// so the mistake stays invisible until the first refresh fails, hours later.
-  static const String _nativeClient = 'NATIVE';
-
   final Dio _dio;
 
   Future<AuthSession> login({required String email, required String password}) {
-    return _openSession('/auth/login', <String, dynamic>{
-      'email': email,
-      'password': password,
-      'client': _nativeClient,
-    });
+    return _openSession(
+      '/auth/login',
+      nativeSessionRequest(<String, dynamic>{'email': email, 'password': password}),
+    );
   }
 
   Future<AuthSession> register({
@@ -31,12 +26,14 @@ class AuthApi {
     required String username,
     required String password,
   }) {
-    return _openSession('/auth/register', <String, dynamic>{
-      'email': email,
-      'username': username,
-      'password': password,
-      'client': _nativeClient,
-    });
+    return _openSession(
+      '/auth/register',
+      nativeSessionRequest(<String, dynamic>{
+        'email': email,
+        'username': username,
+        'password': password,
+      }),
+    );
   }
 
   /// Trades the stored token for its successor. The old one is retired server-side by this
@@ -84,22 +81,9 @@ class AuthApi {
   Future<AuthSession> _openSession(String path, Map<String, dynamic> body) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(path, data: body);
-      return _sessionFrom(response.data);
+      return readSession(response.data);
     } on DioException catch (error) {
       throw ApiFailure.from(error);
     }
-  }
-
-  AuthSession _sessionFrom(Map<String, dynamic>? body) {
-    if (body == null) {
-      throw const MalformedResponseFailure('The server returned an empty response.');
-    }
-    if (body['refreshToken'] == null) {
-      throw const MalformedResponseFailure(
-        'The server opened a browser session, which this app cannot keep. '
-        'The request did not identify itself as a native client.',
-      );
-    }
-    return AuthSession.fromJson(body);
   }
 }
