@@ -84,9 +84,21 @@ class AuthController extends _$AuthController {
     await _forget();
   }
 
-  /// Called by the interceptor when a renewal is refused, which can happen while no screen is
-  /// waiting on anything.
+  /// Drops the session locally. Called by the interceptor when a renewal is refused, which
+  /// can happen while no screen is waiting on anything, and after the account is deleted,
+  /// when there is no session left to end.
   Future<void> handleSessionLost() => _forget();
+
+  /// Takes over a session the server issued in place of this one. Changing a password ends
+  /// every session and starts one more; keeping the replacement here is what stops the app
+  /// holding a refresh token the server has already retired.
+  Future<void> adoptSession(AuthSession session) async {
+    state = AsyncData<AuthUser?>(await _adopt(session));
+  }
+
+  /// Records an edit the reader made to their own account, so nothing carries on showing the
+  /// name or address they just replaced.
+  void adoptUser(AuthUser user) => state = AsyncData<AuthUser?>(user);
 
   Future<AuthUser> _adopt(AuthSession session) async {
     await ref.read(tokenStoreProvider).write(session.refreshToken);

@@ -1,0 +1,46 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../auth/application/auth_controller.dart';
+import '../data/settings_api.dart';
+import '../domain/profile_update.dart';
+
+part 'account_controller.g.dart';
+
+/// What the reader can do to their own account.
+///
+/// Holds no state: the account itself lives in the auth controller, which is the only thing
+/// that may say who is signed in. Failures are thrown rather than stored, because the screen
+/// that started one is the only thing that knows where to say so.
+@riverpod
+class AccountController extends _$AccountController {
+  @override
+  void build() {}
+
+  Future<void> updateProfile(ProfileUpdate update) async {
+    final updated = await ref.read(settingsApiProvider).updateProfile(update);
+    ref.read(authControllerProvider.notifier).adoptUser(updated);
+  }
+
+  /// The replacement session is adopted before this returns. Every other session the old
+  /// password could have left behind is already gone by then, server-side.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final session = await ref
+        .read(settingsApiProvider)
+        .changePassword(currentPassword: currentPassword, newPassword: newPassword);
+    await ref.read(authControllerProvider.notifier).adoptSession(session);
+  }
+
+  /// Everything the deployment holds about this reader, for them to keep.
+  Future<Map<String, dynamic>> export() => ref.read(settingsApiProvider).exportAccount();
+
+  /// App Store review requires this of any app that offers account creation, so it ships in
+  /// v1 rather than later. The local session is dropped once the account is gone; there is
+  /// nothing left to sign out of.
+  Future<void> deleteAccount(String password) async {
+    await ref.read(settingsApiProvider).deleteAccount(password);
+    await ref.read(authControllerProvider.notifier).handleSessionLost();
+  }
+}
