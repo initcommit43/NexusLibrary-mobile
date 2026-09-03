@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/auth/data/auth_api.dart';
-import 'package:nexus_library/src/features/auth/data/auth_exception.dart';
 
 /// Answers requests from a script instead of a socket, so the tests exercise the real Dio
 /// pipeline without a server.
@@ -95,7 +95,7 @@ void main() {
       await expectLater(
         built.api.login(email: 'reader@example.com', password: 'correct-horse'),
         throwsA(
-          isA<AuthException>().having(
+          isA<MalformedResponseFailure>().having(
             (e) => e.message,
             'message',
             contains('browser session'),
@@ -112,9 +112,9 @@ void main() {
       await expectLater(
         built.api.login(email: 'reader@example.com', password: 'wrong'),
         throwsA(
-          isA<AuthException>()
+          isA<ServerFailure>()
               .having((e) => e.message, 'message', 'Email or password is incorrect.')
-              .having((e) => e.isSessionExpired, 'isSessionExpired', isTrue),
+              .having((e) => e.isUnauthorized, 'isUnauthorized', isTrue),
         ),
       );
     });
@@ -130,7 +130,7 @@ void main() {
       await expectLater(
         built.api.login(email: 'reader@example.com', password: 'correct-horse'),
         throwsA(
-          isA<AuthException>().having(
+          isA<NetworkFailure>().having(
             (e) => e.message,
             'message',
             contains('Could not reach'),
@@ -156,7 +156,7 @@ void main() {
           password: 'correct-horse-battery',
         ),
         throwsA(
-          isA<AuthException>().having(
+          isA<ServerFailure>().having(
             (e) => e.fieldErrors,
             'fieldErrors',
             <String, String>{'username': 'is already taken'},
@@ -206,7 +206,7 @@ void main() {
         ),
       );
 
-      await expectLater(built.api.logoutEverywhere(), throwsA(isA<AuthException>()));
+      await expectLater(built.api.logoutEverywhere(), throwsA(isA<NetworkFailure>()));
     });
   });
 }

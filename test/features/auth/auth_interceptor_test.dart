@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/core/storage/token_store.dart';
 import 'package:nexus_library/src/features/auth/data/auth_api.dart';
-import 'package:nexus_library/src/features/auth/data/auth_exception.dart';
 import 'package:nexus_library/src/features/auth/data/auth_interceptor.dart';
 
 const Map<String, dynamic> _user = <String, dynamic>{
@@ -147,7 +147,7 @@ void main() {
     await expectLater(
       dio.get<dynamic>('/library'),
       throwsA(
-        isA<DioException>().having((e) => e.error, 'error', isA<AuthException>()),
+        isA<DioException>().having((e) => e.error, 'error', isA<ApiFailure>()),
       ),
     );
     expect(sessionsLost, 1);

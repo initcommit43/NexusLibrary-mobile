@@ -20,6 +20,7 @@ const Map<String, dynamic> _user = <String, dynamic>{
 
 class _Server implements HttpClientAdapter {
   bool refreshSucceeds = true;
+  bool reachable = true;
 
   @override
   Future<ResponseBody> fetch(
@@ -27,6 +28,9 @@ class _Server implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    if (!reachable) {
+      throw DioException.connectionError(requestOptions: options, reason: 'offline');
+    }
     if (options.path == '/auth/refresh' && !refreshSucceeds) {
       return ResponseBody.fromString(
         jsonEncode(<String, dynamic>{'message': 'Session expired.'}),
@@ -104,6 +108,14 @@ void main() {
 
     expect(await container.read(authControllerProvider.future), isNull);
     expect(await tokens.read(), isNull);
+  });
+
+  test('keeps the stored token when the server cannot be reached at launch', () async {
+    await tokens.write('refresh-1');
+    server.reachable = false;
+
+    expect(await container.read(authControllerProvider.future), isNull);
+    expect(await tokens.read(), 'refresh-1');
   });
 
   test('signing in stores the refresh token', () async {

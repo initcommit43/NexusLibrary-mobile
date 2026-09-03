@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/api_client.dart';
-import '../data/auth_exception.dart';
+import '../../../core/network/api_failure.dart';
 import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
 
@@ -28,10 +28,17 @@ class AuthController extends _$AuthController {
 
     try {
       return await _adopt(await ref.read(authApiProvider).refresh(stored));
-    } on AuthException {
-      // Refused rather than unreachable is the ordinary end of a long absence; there is
+    } on ServerFailure {
+      // A refusal is the ordinary end of a long absence: the token is spent, so there is
       // nothing to retry and nothing worth telling the person about.
       await tokens.clear();
+      return null;
+    } on ApiFailure {
+      // Unreachable, or an answer this client could not read. Nothing has been said about
+      // the token, so it is kept and tried again next launch: discarding it here would cost
+      // someone their session for opening the app on a train. Returning rather than
+      // rethrowing is deliberate too — a provider that throws is retried with backoff, and
+      // the launch gate would sit on the splash for as long as that went on.
       return null;
     }
   }

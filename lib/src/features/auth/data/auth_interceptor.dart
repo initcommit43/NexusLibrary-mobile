@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/api_failure.dart';
 import '../../../core/storage/token_store.dart';
 import 'auth_api.dart';
-import 'auth_exception.dart';
 
 /// Keeps the access token on outgoing requests and renews it when the server says it has
 /// expired.
@@ -68,7 +68,7 @@ class AuthInterceptor extends Interceptor {
 
     try {
       handler.resolve(await _replay(err.requestOptions, await _renewOnce()));
-    } on AuthException catch (failure) {
+    } on ApiFailure catch (failure) {
       _onSessionLost();
       handler.reject(
         DioException(
@@ -91,9 +91,11 @@ class AuthInterceptor extends Interceptor {
   Future<String> _renew() async {
     final stored = await _tokens.read();
     if (stored == null) {
-      throw const AuthException(
+      // Carries 401 although nothing was sent: there is no session left to renew, which is
+      // the same thing the server would have said had it been asked.
+      throw const ServerFailure(
         'Your session has expired. Please sign in again.',
-        isSessionExpired: true,
+        status: 401,
       );
     }
 

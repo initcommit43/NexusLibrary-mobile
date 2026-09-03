@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/network/api_failure.dart';
 import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
-import 'auth_exception.dart';
 
 /// The auth endpoints, spoken as a native client.
 ///
@@ -64,7 +64,7 @@ class AuthApi {
     try {
       await _dio.post<void>('/auth/logout-all');
     } on DioException catch (error) {
-      throw _failure(error);
+      throw ApiFailure.from(error);
     }
   }
 
@@ -73,11 +73,11 @@ class AuthApi {
       final response = await _dio.get<Map<String, dynamic>>('/auth/me');
       final body = response.data;
       if (body == null) {
-        throw const AuthException('The server returned an empty response.');
+        throw const MalformedResponseFailure('The server returned an empty response.');
       }
       return AuthUser.fromJson(body);
     } on DioException catch (error) {
-      throw _failure(error);
+      throw ApiFailure.from(error);
     }
   }
 
@@ -86,60 +86,20 @@ class AuthApi {
       final response = await _dio.post<Map<String, dynamic>>(path, data: body);
       return _sessionFrom(response.data);
     } on DioException catch (error) {
-      throw _failure(error);
+      throw ApiFailure.from(error);
     }
   }
 
   AuthSession _sessionFrom(Map<String, dynamic>? body) {
     if (body == null) {
-      throw const AuthException('The server returned an empty response.');
+      throw const MalformedResponseFailure('The server returned an empty response.');
     }
     if (body['refreshToken'] == null) {
-      throw const AuthException(
+      throw const MalformedResponseFailure(
         'The server opened a browser session, which this app cannot keep. '
         'The request did not identify itself as a native client.',
       );
     }
     return AuthSession.fromJson(body);
   }
-
-  AuthException _failure(DioException error) {
-    final status = error.response?.statusCode;
-    if (status == null) {
-      return const AuthException(
-        'Could not reach NexusLibrary. Check your connection and try again.',
-      );
-    }
-    final body = error.response?.data;
-    return AuthException(
-      _serverMessage(body) ?? _fallbackFor(status),
-      fieldErrors: _fieldErrors(body),
-      isSessionExpired: status == 401,
-    );
-  }
-
-  String? _serverMessage(dynamic body) {
-    if (body is Map && body['message'] is String) {
-      final message = body['message'] as String;
-      return message.isEmpty ? null : message;
-    }
-    return null;
-  }
-
-  Map<String, String> _fieldErrors(dynamic body) {
-    if (body is Map && body['fieldErrors'] is Map) {
-      return (body['fieldErrors'] as Map).map(
-        (key, value) => MapEntry(key.toString(), value.toString()),
-      );
-    }
-    return const <String, String>{};
-  }
-
-  String _fallbackFor(int status) => switch (status) {
-    401 => 'Your session has expired. Please sign in again.',
-    403 => 'That is not allowed on this deployment.',
-    409 => 'That email or username is already taken.',
-    429 => 'Too many attempts. Wait a minute and try again.',
-    _ => 'Something went wrong. Please try again.',
-  };
 }
