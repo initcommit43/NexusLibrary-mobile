@@ -18,10 +18,14 @@ The API origin is not compiled in. It is supplied at build time, so a debug host
 reach a production build by accident:
 
 ```bash
-flutter run --dart-define=NEXUS_API_ORIGIN=https://<deployment-host>
+flutter run --dart-define=NEXUS_API_ORIGIN=https://api.example.com
 ```
 
-The value must be `https`; the client refuses cleartext.
+That host is the live deployment and is what development runs against; there is no local
+backend to stand up. It is Railway's generated domain and will be replaced by a proper one,
+which is why the origin is passed in rather than compiled into source: moving it is a
+rebuild, not an edit. The value must be `https` — the client refuses cleartext — and the
+`/api/v1` segment is appended by the client, so pass the origin only.
 
 ```bash
 flutter analyze
