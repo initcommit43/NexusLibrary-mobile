@@ -68,7 +68,7 @@ const _$MediaTypeEnumMap = {
   MediaType.anime: 'ANIME',
   MediaType.manga: 'MANGA',
   MediaType.book: 'BOOK',
-  MediaType.unknown: 'unknown',
+  MediaType.unknown: 'UNKNOWN',
 };
 
 const _$SourceEnumMap = {
@@ -76,7 +76,7 @@ const _$SourceEnumMap = {
   Source.tmdb: 'TMDB',
   Source.anilist: 'ANILIST',
   Source.openLibrary: 'OPEN_LIBRARY',
-  Source.unknown: 'unknown',
+  Source.unknown: 'UNKNOWN',
 };
 
 const _$TrackingStatusEnumMap = {
@@ -85,7 +85,7 @@ const _$TrackingStatusEnumMap = {
   TrackingStatus.completed: 'COMPLETED',
   TrackingStatus.paused: 'PAUSED',
   TrackingStatus.dropped: 'DROPPED',
-  TrackingStatus.unknown: 'unknown',
+  TrackingStatus.unknown: 'UNKNOWN',
 };
 
 const _$ProgressUnitEnumMap = {
@@ -93,7 +93,7 @@ const _$ProgressUnitEnumMap = {
   ProgressUnit.chapters: 'CHAPTERS',
   ProgressUnit.pages: 'PAGES',
   ProgressUnit.minutes: 'MINUTES',
-  ProgressUnit.unknown: 'unknown',
+  ProgressUnit.unknown: 'UNKNOWN',
 };
 
 const _$ImportProviderEnumMap = {
@@ -102,5 +102,5 @@ const _$ImportProviderEnumMap = {
   ImportProvider.myAnimeList: 'MAL',
   ImportProvider.simkl: 'SIMKL',
   ImportProvider.goodreads: 'GOODREADS',
-  ImportProvider.unknown: 'unknown',
+  ImportProvider.unknown: 'UNKNOWN',
 };

@@ -26,7 +26,7 @@ const _$SourceEnumMap = {
   Source.tmdb: 'TMDB',
   Source.anilist: 'ANILIST',
   Source.openLibrary: 'OPEN_LIBRARY',
-  Source.unknown: 'unknown',
+  Source.unknown: 'UNKNOWN',
 };
 
 const _$TrackingStatusEnumMap = {
@@ -35,7 +35,7 @@ const _$TrackingStatusEnumMap = {
   TrackingStatus.completed: 'COMPLETED',
   TrackingStatus.paused: 'PAUSED',
   TrackingStatus.dropped: 'DROPPED',
-  TrackingStatus.unknown: 'unknown',
+  TrackingStatus.unknown: 'UNKNOWN',
 };
 
 const _$ProgressUnitEnumMap = {
@@ -43,5 +43,5 @@ const _$ProgressUnitEnumMap = {
   ProgressUnit.chapters: 'CHAPTERS',
   ProgressUnit.pages: 'PAGES',
   ProgressUnit.minutes: 'MINUTES',
-  ProgressUnit.unknown: 'unknown',
+  ProgressUnit.unknown: 'UNKNOWN',
 };

@@ -25,7 +25,7 @@ const _$TrackingStatusEnumMap = {
   TrackingStatus.completed: 'COMPLETED',
   TrackingStatus.paused: 'PAUSED',
   TrackingStatus.dropped: 'DROPPED',
-  TrackingStatus.unknown: 'unknown',
+  TrackingStatus.unknown: 'UNKNOWN',
 };
 
 const _$ProgressUnitEnumMap = {
@@ -33,5 +33,5 @@ const _$ProgressUnitEnumMap = {
   ProgressUnit.chapters: 'CHAPTERS',
   ProgressUnit.pages: 'PAGES',
   ProgressUnit.minutes: 'MINUTES',
-  ProgressUnit.unknown: 'unknown',
+  ProgressUnit.unknown: 'UNKNOWN',
 };
