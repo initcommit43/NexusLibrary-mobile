@@ -32,6 +32,21 @@ flutter analyze
 flutter test
 ```
 
+## Versioning
+
+`version` in `pubspec.yaml` is the one place a version is written; Flutter carries it into
+both platform bundles, and the app reads it back from the installed bundle rather than from
+anything compiled in by hand.
+
+The part after `+` is the build number. It tells two builds of the same version apart in a
+store and says nothing about what the app can do, so the support check ignores it.
+
+The deployment publishes the oldest build it still answers to at `GET /api/v1/client-version`.
+The app compares its own version against that on launch and covers itself with an update
+screen if it is behind. The check fails open: no signal, a refused request, or a version
+string either side cannot read all leave the app usable, because locking someone out of their
+library is a worse failure than one more session from a stale build.
+
 ## Architecture
 
 | Concern | Choice |
