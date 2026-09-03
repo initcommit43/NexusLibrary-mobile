@@ -1,0 +1,52 @@
+name: iOS build
+
+# macOS runners bill at ten times the Linux rate against a private repository's included
+# minutes, and the resulting build is only useful when someone is at a cable — so this runs
+# when asked for, not on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      api-origin:
+        description: API origin to compile against
+        required: false
+        default: ''
+
+env:
+  FLUTTER_VERSION: 3.47.2
+
+jobs:
+  unsigned-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build the app unsigned
+        env:
+          API_ORIGIN: ${{ inputs.api-origin || vars.NEXUS_API_ORIGIN }}
+        run: flutter build ios --release --no-codesign --dart-define=NEXUS_API_ORIGIN=$API_ORIGIN
+
+      # `flutter build ipa` cannot produce an .ipa without a signing identity; it stops at an
+      # .xcarchive. Sideloadly wants an .ipa, which is a zip of a Payload directory, so the
+      # unsigned .app is packaged by hand here and signed on the way onto the phone instead.
+      - name: Package the .app as an unsigned .ipa
+        run: |
+          mkdir -p build/sideload/Payload
+          cp -R build/ios/iphoneos/Runner.app build/sideload/Payload/
+          cd build/sideload
+          zip -qry NexusLibrary.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-library-unsigned-ipa
+          path: build/sideload/NexusLibrary.ipa
+          # A free Apple ID signature expires after seven days, so a build older than that has
+          # to be redone regardless.
+          retention-days: 7
