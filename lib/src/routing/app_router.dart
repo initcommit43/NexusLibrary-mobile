@@ -1,0 +1,82 @@
+import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../features/auth/application/auth_controller.dart';
+import '../features/auth/presentation/register_screen.dart';
+import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/home/presentation/home_screen.dart';
+import 'app_routes.dart';
+import 'splash_screen.dart';
+
+part 'app_router.g.dart';
+
+/// The session, in the shape go_router asks for: it refreshes on a [Listenable] rather than
+/// on a provider.
+class _SessionGate extends ChangeNotifier {
+  _SessionGate(Ref ref) {
+    ref.listen(authControllerProvider, (_, next) {
+      // Signing in passes through loading too, so only the first settled state ends the
+      // launch-time restore; without this the splash would flash on every sign-in attempt.
+      _restored |= !next.isLoading;
+      _signedIn = next.value != null;
+      notifyListeners();
+    }, fireImmediately: true);
+  }
+
+  bool _restored = false;
+  bool _signedIn = false;
+
+  /// Whether the stored refresh token has been tried. Nothing is known before it has.
+  bool get restored => _restored;
+
+  bool get signedIn => _signedIn;
+}
+
+@Riverpod(keepAlive: true)
+GoRouter appRouter(Ref ref) {
+  final gate = _SessionGate(ref);
+  ref.onDispose(gate.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoute.splash.path,
+    refreshListenable: gate,
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      if (!gate.restored) {
+        return location == AppRoute.splash.path ? null : AppRoute.splash.path;
+      }
+
+      final signingIn =
+          location == AppRoute.signIn.path || location == AppRoute.register.path;
+      if (!gate.signedIn) {
+        return signingIn ? null : AppRoute.signIn.path;
+      }
+      // The splash and the sign-in screens are dead ends once there is a session; everything
+      // else the person asked for is theirs to see, so leave it alone.
+      return signingIn || location == AppRoute.splash.path ? AppRoute.home.path : null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoute.splash.path,
+        name: AppRoute.splash.name,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.signIn.path,
+        name: AppRoute.signIn.name,
+        builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.register.path,
+        name: AppRoute.register.name,
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.home.path,
+        name: AppRoute.home.name,
+        builder: (context, state) => const HomeScreen(),
+      ),
+    ],
+  );
+}

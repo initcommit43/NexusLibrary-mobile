@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'routing/app_router.dart';
 
 /// Root of the widget tree.
 ///
-/// Theme and routing are intentionally absent: the design tokens are not
-/// settled yet, and guessing at them now would mean rewriting every screen
-/// once they are. Everything visual below is a placeholder.
-class NexusLibraryApp extends StatelessWidget {
+/// Theming is intentionally absent: the design tokens are not settled yet, and guessing at
+/// them now would mean rewriting every screen once they are. The screens behind these routes
+/// are placeholders for the same reason.
+class NexusLibraryApp extends ConsumerWidget {
   const NexusLibraryApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: 'NexusLibrary',
-      home: Scaffold(
-        body: Center(child: Text('NexusLibrary')),
-      ),
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }

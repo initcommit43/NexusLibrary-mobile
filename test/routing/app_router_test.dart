@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_library/src/app.dart';
+import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
+import 'package:nexus_library/src/routing/app_router.dart';
+import 'package:nexus_library/src/routing/app_routes.dart';
+
+const AuthUser _reader = AuthUser(id: 1, email: 'reader@example.com', username: 'reader');
+
+/// Stands in for the real controller so a test can hold the launch-time restore open and
+/// settle it on demand. The redirect reacts to nothing else.
+class _FakeAuthController extends AuthController {
+  final Completer<AuthUser?> _restore = Completer<AuthUser?>();
+
+  @override
+  Future<AuthUser?> build() => _restore.future;
+
+  void settleRestore(AuthUser? user) => _restore.complete(user);
+
+  void emit(AsyncValue<AuthUser?> value) => state = value;
+}
+
+void main() {
+  late _FakeAuthController auth;
+  late ProviderContainer container;
+
+  /// Everything is built here rather than in `setUp`, which runs outside the fake-async zone
+  /// a widget test pumps in: a completer created there never completes while frames run.
+  Future<void> launch(WidgetTester tester) async {
+    auth = _FakeAuthController();
+    container = ProviderContainer(
+      overrides: [authControllerProvider.overrideWith(() => auth)],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const NexusLibraryApp()),
+    );
+  }
+
+  testWidgets('holds the splash until the stored token has been tried', (tester) async {
+    await launch(tester);
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('sends a launch with no session to sign in', (tester) async {
+    await launch(tester);
+
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  testWidgets('sends a restored session to home', (tester) async {
+    await launch(tester);
+
+    auth.settleRestore(_reader);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('leaves register reachable while signed out', (tester) async {
+    await launch(tester);
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    container.read(appRouterProvider).go(AppRoute.register.path);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Register'), findsOneWidget);
+  });
+
+  testWidgets('does not flash the splash while a sign-in is in flight', (tester) async {
+    await launch(tester);
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    auth.emit(const AsyncLoading<AuthUser?>());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('opens home once a sign-in succeeds', (tester) async {
+    await launch(tester);
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    auth.emit(const AsyncData<AuthUser?>(_reader));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Home'), findsOneWidget);
+  });
+
+  testWidgets('returns to sign in when the session ends', (tester) async {
+    await launch(tester);
+    auth.settleRestore(_reader);
+    await tester.pumpAndSettle();
+
+    auth.emit(const AsyncData<AuthUser?>(null));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+}

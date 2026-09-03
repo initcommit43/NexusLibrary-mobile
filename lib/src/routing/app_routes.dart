@@ -1,0 +1,16 @@
+/// Every destination in the app, in one place.
+///
+/// Paths are written once here rather than as string literals at each call site: go_router
+/// matches on them, the redirect compares against them, and a typo in either is a runtime
+/// failure rather than a compile error.
+enum AppRoute {
+  /// Shown only while the stored refresh token is being traded for a session.
+  splash('/splash'),
+  signIn('/sign-in'),
+  register('/register'),
+  home('/');
+
+  const AppRoute(this.path);
+
+  final String path;
+}
