@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/core/config/app_config.dart';
 import 'package:nexus_library/src/core/network/api_client.dart';
+import 'package:nexus_library/src/core/network/cache_interceptor.dart';
 import 'package:nexus_library/src/core/storage/token_store.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
 import 'package:nexus_library/src/features/auth/data/auth_api.dart';
@@ -57,15 +58,27 @@ class _Server implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _RecordingCache extends CacheInterceptor {
+  bool cleared = false;
+
+  @override
+  void clear() {
+    cleared = true;
+    super.clear();
+  }
+}
+
 void main() {
   late _Server server;
   late TokenStore tokens;
+  late _RecordingCache cache;
   late ProviderContainer container;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues(<String, String>{});
     server = _Server();
     tokens = TokenStore();
+    cache = _RecordingCache();
 
     Dio client() => Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'))
       ..httpClientAdapter = server;
@@ -75,6 +88,7 @@ void main() {
       overrides: [
         appConfigProvider.overrideWithValue(AppConfig.forOrigin('https://example.test')),
         tokenStoreProvider.overrideWithValue(tokens),
+        cacheInterceptorProvider.overrideWithValue(cache),
         authApiProvider.overrideWithValue(authApi),
         authInterceptorProvider.overrideWithValue(
           AuthInterceptor(
@@ -137,5 +151,14 @@ void main() {
 
     expect(container.read(authControllerProvider).value, isNull);
     expect(await tokens.read(), isNull);
+  });
+
+  test('signing out drops the held responses with the session', () async {
+    await tokens.write('refresh-1');
+    await container.read(authControllerProvider.future);
+
+    await container.read(authControllerProvider.notifier).signOut();
+
+    expect(cache.cleared, isTrue);
   });
 }

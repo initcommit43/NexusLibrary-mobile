@@ -109,6 +109,9 @@ class AuthController extends _$AuthController {
   Future<void> _forget() async {
     await ref.read(tokenStoreProvider).clear();
     ref.read(authInterceptorProvider).forget();
+    // Held responses go with the session. They are shelf listings rather than anything
+    // personal, but the device may be about to be handed to somebody else.
+    ref.read(cacheInterceptorProvider).clear();
     state = const AsyncData<AuthUser?>(null);
   }
 }

@@ -140,6 +140,60 @@ final class AuthApiProvider
 
 String _$authApiHash() => r'46117ad8341f8637b165994b4abb01541f75e3ca';
 
+/// One store, shared by the authenticated client and the one that replays a renewed request.
+/// A shelf asked for on a just-expired token is the same shelf, and is worth holding.
+
+@ProviderFor(cacheInterceptor)
+final cacheInterceptorProvider = CacheInterceptorProvider._();
+
+/// One store, shared by the authenticated client and the one that replays a renewed request.
+/// A shelf asked for on a just-expired token is the same shelf, and is worth holding.
+
+final class CacheInterceptorProvider
+    extends
+        $FunctionalProvider<
+          CacheInterceptor,
+          CacheInterceptor,
+          CacheInterceptor
+        >
+    with $Provider<CacheInterceptor> {
+  /// One store, shared by the authenticated client and the one that replays a renewed request.
+  /// A shelf asked for on a just-expired token is the same shelf, and is worth holding.
+  CacheInterceptorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cacheInterceptorProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cacheInterceptorHash();
+
+  @$internal
+  @override
+  $ProviderElement<CacheInterceptor> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  CacheInterceptor create(Ref ref) {
+    return cacheInterceptor(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CacheInterceptor value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CacheInterceptor>(value),
+    );
+  }
+}
+
+String _$cacheInterceptorHash() => r'db3438252cf261f5828ce28a6b946d1610bc96fe';
+
 @ProviderFor(authInterceptor)
 final authInterceptorProvider = AuthInterceptorProvider._();
 
@@ -180,7 +234,7 @@ final class AuthInterceptorProvider
   }
 }
 
-String _$authInterceptorHash() => r'9abb0d62a2f0e73704c13fd304ed7c61d094b8ac';
+String _$authInterceptorHash() => r'26bce4944a3e4e7b61c39c16c5c41290ba7b31f1';
 
 /// The client every feature talks through. Authenticated, and renews itself.
 
@@ -225,4 +279,4 @@ final class ApiClientProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$apiClientHash() => r'dc2d08aa68e902ee70dc67b44e9cc511a496d648';
+String _$apiClientHash() => r'38065b1b7dfb560ae7b03b707bf9c9987f029b1c';

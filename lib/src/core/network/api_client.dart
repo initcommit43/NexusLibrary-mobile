@@ -6,6 +6,7 @@ import '../../features/auth/data/auth_api.dart';
 import '../../features/auth/data/auth_interceptor.dart';
 import '../config/app_config.dart';
 import '../storage/token_store.dart';
+import 'cache_interceptor.dart';
 
 part 'api_client.g.dart';
 
@@ -29,13 +30,18 @@ Dio _bareClient(AppConfig config) => Dio(
 @Riverpod(keepAlive: true)
 AuthApi authApi(Ref ref) => AuthApi(_bareClient(ref.watch(appConfigProvider)));
 
+/// One store, shared by the authenticated client and the one that replays a renewed request.
+/// A shelf asked for on a just-expired token is the same shelf, and is worth holding.
+@Riverpod(keepAlive: true)
+CacheInterceptor cacheInterceptor(Ref ref) => CacheInterceptor();
+
 @Riverpod(keepAlive: true)
 AuthInterceptor authInterceptor(Ref ref) {
   final config = ref.watch(appConfigProvider);
   return AuthInterceptor(
     authApi: ref.watch(authApiProvider),
     tokens: ref.watch(tokenStoreProvider),
-    replayClient: _bareClient(config),
+    replayClient: _bareClient(config)..interceptors.add(ref.watch(cacheInterceptorProvider)),
     // Read rather than watched, and deferred until it fires: the controller depends on this
     // interceptor, so reaching for it while building would close the loop.
     onSessionLost: () => ref.read(authControllerProvider.notifier).handleSessionLost(),
@@ -46,6 +52,9 @@ AuthInterceptor authInterceptor(Ref ref) {
 @Riverpod(keepAlive: true)
 Dio apiClient(Ref ref) {
   final client = _bareClient(ref.watch(appConfigProvider));
+  // The cache goes first so a hit is answered before a token is attached to a request that
+  // is not going to be sent.
+  client.interceptors.add(ref.watch(cacheInterceptorProvider));
   client.interceptors.add(ref.watch(authInterceptorProvider));
   return client;
 }
