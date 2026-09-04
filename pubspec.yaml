@@ -32,6 +32,10 @@ dependencies:
   # cannot be told by the server it is talking to.
   package_info_plus: 10.2.1
 
+  # Local preferences that are not secrets, such as the theme choice. NSUserDefaults on iOS;
+  # the keychain stays reserved for the refresh token.
+  shared_preferences: 2.5.5
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -43,6 +47,10 @@ dev_dependencies:
 
   # Runs on the analyzer's native plugin host; needs no custom_lint since 3.x.
   riverpod_lint: 3.1.8
+
+  # Carries the in-memory store behind SharedPreferencesAsync, so a test needs no platform
+  # channel. Already present transitively; named here because the tests import it directly.
+  shared_preferences_platform_interface: 2.4.2
 
 flutter:
   uses-material-design: true
