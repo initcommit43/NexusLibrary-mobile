@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/auth/application/auth_controller.dart';
+import '../features/activity/presentation/activity_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -89,6 +90,11 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.modules.path,
         name: AppRoute.modules.name,
         pageBuilder: (context, state) => _swipeable(state, const ModulePickerScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.activity.path,
+        name: AppRoute.activity.name,
+        pageBuilder: (context, state) => _swipeable(state, const ActivityScreen()),
       ),
     ],
   );

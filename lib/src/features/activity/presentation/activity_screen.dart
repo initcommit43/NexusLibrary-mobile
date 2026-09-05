@@ -1,0 +1,265 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoSlidingSegmentedControl;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/nexus_colors.dart';
+import '../../../core/theme/nexus_spacing.dart';
+import '../../../core/theme/nexus_type.dart';
+import '../../../core/ui/inset_card.dart';
+import '../../home/presentation/widgets/glass_button.dart';
+import '../../notifications/application/notifications_controller.dart';
+import '../application/activity_feed.dart';
+import '../domain/feed_copy.dart';
+import 'widgets/feed_row.dart';
+
+/// Which half of the feed is on screen.
+enum _Feed { notifications, activity }
+
+/// What was waiting, and what the reader has done.
+///
+/// Both halves live on one screen because they answer the same question from two sides — what
+/// has happened since I last looked — and a phone has no room to make that two destinations.
+class ActivityScreen extends ConsumerStatefulWidget {
+  const ActivityScreen({super.key});
+
+  @override
+  ConsumerState<ActivityScreen> createState() => _ActivityScreenState();
+}
+
+class _ActivityScreenState extends ConsumerState<ActivityScreen> {
+  _Feed _showing = _Feed.notifications;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = NexusColors.of(context);
+
+    return Scaffold(
+      backgroundColor: colours.pageSurface,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            if (_showing == _Feed.notifications) {
+              await ref.read(notificationsProvider.notifier).refresh();
+            } else {
+              ref.invalidate(activityFeedProvider);
+            }
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: <Widget>[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    NexusSpacing.screenMargin,
+                    NexusSpacing.xs,
+                    NexusSpacing.screenMargin,
+                    NexusSpacing.lg,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      GlassButton(
+                        icon: CupertinoIcons.chevron_back,
+                        onPressed: () => context.pop(),
+                      ),
+                      const SizedBox(height: NexusSpacing.md),
+                      Text(
+                        'Activity',
+                        // The same treatment the wordmark uses, so a sub-page still reads as
+                        // the same product.
+                        style: NexusType.displayXl.copyWith(
+                          color: colours.headingText,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -3,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: NexusSpacing.lg),
+                      SizedBox(
+                        width: double.infinity,
+                        child: CupertinoSlidingSegmentedControl<_Feed>(
+                          groupValue: _showing,
+                          backgroundColor: colours.elevatedSurface,
+                          thumbColor: colours.cardSurface,
+                          onValueChanged: (value) {
+                            if (value != null) setState(() => _showing = value);
+                          },
+                          children: <_Feed, Widget>{
+                            _Feed.notifications: _Segment(
+                              label: 'Notifications',
+                              selected: _showing == _Feed.notifications,
+                            ),
+                            _Feed.activity: _Segment(
+                              label: 'Activity',
+                              selected: _showing == _Feed.activity,
+                            ),
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_showing == _Feed.notifications)
+                const _Notifications()
+              else
+                const _Activity(),
+              const SliverToBoxAdapter(child: SizedBox(height: NexusSpacing.xl)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = NexusColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: NexusSpacing.xs),
+      child: Text(
+        label,
+        style: NexusType.captionMd.copyWith(
+          color: selected ? colours.headingText : colours.metaText,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        ),
+      ),
+    );
+  }
+}
+
+class _Notifications extends ConsumerWidget {
+  const _Notifications();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(notificationsProvider);
+
+    return switch (feed) {
+      AsyncData(:final value) when value.items.isEmpty =>
+        const _Message('Nothing waiting. Episodes turn up here as they air.'),
+      AsyncData(:final value) => SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.screenMargin),
+          child: InsetCard(
+            separatorInset: FeedRow.textInset,
+            children: <Widget>[
+              for (final item in value.items)
+                FeedRow(
+                  title: item.title,
+                  note: notificationMessage(item),
+                  when: relativeAge(item.createdAt),
+                  coverUrl: item.coverUrl,
+                  unread: !item.isRead,
+                  onPressed: item.isRead
+                      ? null
+                      : () => ref.read(notificationsProvider.notifier).markRead(item.id),
+                ),
+            ],
+          ),
+        ),
+      ),
+      AsyncError(:final error) => _Message('$error'),
+      _ => const _Waiting(),
+    };
+  }
+}
+
+class _Activity extends ConsumerWidget {
+  const _Activity();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feed = ref.watch(activityFeedProvider);
+
+    return switch (feed) {
+      AsyncData(:final value) when value.isEmpty =>
+        const _Message('Nothing yet. What you track turns up here.'),
+      AsyncData(:final value) => SliverList.separated(
+        itemCount: groupByDay(value).length,
+        separatorBuilder: (context, index) => const SizedBox(height: NexusSpacing.lg),
+        itemBuilder: (context, index) => _Day(group: groupByDay(value)[index]),
+      ),
+      AsyncError(:final error) => _Message('$error'),
+      _ => const _Waiting(),
+    };
+  }
+}
+
+class _Day extends StatelessWidget {
+  const _Day({required this.group});
+
+  final ActivityGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = NexusColors.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.screenMargin),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            dayLabel(group.day),
+            style: NexusType.captionMd.copyWith(color: colours.metaText),
+          ),
+          const SizedBox(height: NexusSpacing.xs),
+          InsetCard(
+            separatorInset: FeedRow.textInset,
+            children: <Widget>[
+              for (final event in group.events)
+                FeedRow(
+                  // A run belongs to no title, so it says what it moved instead.
+                  title: event.type.isRun ? runTitle(event) : event.title ?? 'Untitled',
+                  note: describeActivity(event),
+                  when: clockTime(event.createdAt),
+                  coverUrl: event.coverUrl,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => SliverFillRemaining(
+    hasScrollBody: false,
+    child: Padding(
+      padding: const EdgeInsets.all(NexusSpacing.xl),
+      child: Center(
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: NexusType.bodySm.copyWith(color: NexusColors.of(context).metaText),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => const SliverFillRemaining(
+    hasScrollBody: false,
+    child: Center(child: CircularProgressIndicator()),
+  );
+}

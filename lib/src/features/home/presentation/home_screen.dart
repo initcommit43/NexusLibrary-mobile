@@ -75,8 +75,10 @@ class _Header extends StatelessWidget {
                 // well as by its own control.
                 onPressed: () => context.pushNamed(AppRoute.modules.name),
               ),
-              // Notifications have no screen yet.
-              const GlassButton(icon: CupertinoIcons.bell_fill),
+              GlassButton(
+                icon: CupertinoIcons.bell_fill,
+                onPressed: () => context.pushNamed(AppRoute.activity.name),
+              ),
             ],
           ),
           const SizedBox(height: NexusSpacing.md),

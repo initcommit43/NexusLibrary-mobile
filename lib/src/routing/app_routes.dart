@@ -11,7 +11,10 @@ enum AppRoute {
   home('/'),
 
   /// Behind home: where the reader moves between modules.
-  modules('/modules');
+  modules('/modules'),
+
+  /// What was waiting, and what the reader has done.
+  activity('/activity');
 
   const AppRoute(this.path);
 
