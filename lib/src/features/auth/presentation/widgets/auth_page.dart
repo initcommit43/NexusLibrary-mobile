@@ -9,7 +9,12 @@ import '../../../../core/theme/nexus_type.dart';
 /// Shared rather than copied so the two screens cannot drift apart — they differ only in their
 /// blurb, their fields and their footer.
 class AuthPage extends StatelessWidget {
-  const AuthPage({required this.blurb, required this.children, super.key});
+  const AuthPage({
+    required this.blurb,
+    required this.children,
+    this.footer,
+    super.key,
+  });
 
   /// Below the status bar. Not centred: a form that jumps as fields are added reads as two
   /// different screens rather than one.
@@ -18,46 +23,65 @@ class AuthPage extends StatelessWidget {
   final String blurb;
   final List<Widget> children;
 
+  /// Sits at the foot of the screen rather than under the form. The way to the other auth
+  /// screen is not part of the task in hand, and directly under the button it would be the
+  /// second thing read after it.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
 
     return Scaffold(
       backgroundColor: colours.pageSurface,
+      // The default already lifts the body clear of the keyboard, which is what keeps the
+      // footer sitting just above it rather than behind it.
       body: SafeArea(
-        child: SingleChildScrollView(
-          // The keyboard takes most of the screen on a phone, so the form scrolls under it
-          // rather than being squeezed.
-          padding: EdgeInsets.only(
-            top: _topInset,
-            left: NexusSpacing.screenMargin,
-            right: NexusSpacing.screenMargin,
-            bottom: MediaQuery.viewInsetsOf(context).bottom + NexusSpacing.xl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Text(
-                'NexusLibrary',
-                // Outside the type ramp on purpose: the wordmark is set tighter and heavier
-                // than displayXl, which is a brand decision rather than a text tier.
-                style: NexusType.displayXl.copyWith(
-                  color: colours.headingText,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -3,
-                  height: 1.3,
+        child: Column(
+          children: <Widget>[
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(
+                  top: _topInset,
+                  left: NexusSpacing.screenMargin,
+                  right: NexusSpacing.screenMargin,
+                  bottom: NexusSpacing.xl,
+                ),
+                child: Column(
+                  children: <Widget>[
+                    Text(
+                      'NexusLibrary',
+                      // Outside the type ramp on purpose: the wordmark is set tighter and
+                      // heavier than displayXl, a brand decision rather than a text tier.
+                      style: NexusType.displayXl.copyWith(
+                        color: colours.headingText,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -3,
+                        height: 1.3,
+                      ),
+                    ),
+                    const SizedBox(height: NexusSpacing.xs),
+                    Text(
+                      blurb,
+                      textAlign: TextAlign.center,
+                      style: NexusType.bodySm.copyWith(color: colours.metaText),
+                    ),
+                    const SizedBox(height: NexusSpacing.xl),
+                    ...children,
+                  ],
                 ),
               ),
-              const SizedBox(height: NexusSpacing.xs),
-              Text(
-                blurb,
-                textAlign: TextAlign.center,
-                style: NexusType.bodySm.copyWith(color: colours.metaText),
+            ),
+            if (footer != null)
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: NexusSpacing.screenMargin,
+                  right: NexusSpacing.screenMargin,
+                  bottom: NexusSpacing.xs,
+                ),
+                child: footer,
               ),
-              const SizedBox(height: NexusSpacing.xl),
-              ...children,
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -112,16 +136,19 @@ class AuthField extends StatelessWidget {
   }
 }
 
-/// The line under the button that sends you to the other auth screen.
+/// A link under the form, or at the foot of the screen.
+///
+/// The prompt is optional: "Forgot password?" is the whole thought, where the way to the other
+/// screen needs a question in front of it.
 class AuthFooterLink extends StatelessWidget {
   const AuthFooterLink({
-    required this.prompt,
     required this.action,
     required this.onPressed,
+    this.prompt,
     super.key,
   });
 
-  final String prompt;
+  final String? prompt;
   final String action;
   final VoidCallback onPressed;
 
@@ -137,8 +164,10 @@ class AuthFooterLink extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text(prompt, style: NexusType.captionMd.copyWith(color: colours.metaText)),
-            const SizedBox(width: NexusSpacing.xxs),
+            if (prompt != null) ...<Widget>[
+              Text(prompt!, style: NexusType.captionMd.copyWith(color: colours.metaText)),
+              const SizedBox(width: NexusSpacing.xxs),
+            ],
             Text(action, style: NexusType.buttonMd.copyWith(color: colours.link)),
           ],
         ),

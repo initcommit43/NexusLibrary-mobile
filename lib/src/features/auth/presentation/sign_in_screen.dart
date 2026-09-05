@@ -46,6 +46,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
     return AuthPage(
       blurb: 'Track all your media in one spot',
+      footer: AuthFooterLink(
+        prompt: 'New here?',
+        action: 'Create an account',
+        // Pushed rather than swapped, so the back swipe returns here.
+        onPressed: () => context.pushNamed(AppRoute.register.name),
+      ),
       children: <Widget>[
         AutofillGroup(
           child: InsetCard(
@@ -74,12 +80,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         const SizedBox(height: NexusSpacing.lg),
         PrimaryButton(label: 'Sign in', busy: auth.isLoading, onPressed: _submit),
         const SizedBox(height: NexusSpacing.xs),
-        AuthFooterLink(
-          prompt: 'New here?',
-          action: 'Create an account',
-          // Pushed rather than swapped, so the back swipe returns here.
-          onPressed: () => context.pushNamed(AppRoute.register.name),
-        ),
+        // Belongs beside the password it is about. The reset flow is not built yet, so this
+        // leads nowhere until it is.
+        AuthFooterLink(action: 'Forgot password?', onPressed: () {}),
       ],
     );
   }
