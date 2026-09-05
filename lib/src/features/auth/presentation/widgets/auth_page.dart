@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/nexus_colors.dart';
@@ -36,52 +37,61 @@ class AuthPage extends StatelessWidget {
       backgroundColor: colours.pageSurface,
       // The default already lifts the body clear of the keyboard, which is what keeps the
       // footer sitting just above it rather than behind it.
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(
-                  top: _topInset,
-                  left: NexusSpacing.screenMargin,
-                  right: NexusSpacing.screenMargin,
-                  bottom: NexusSpacing.xl,
-                ),
-                child: Column(
-                  children: <Widget>[
-                    Text(
-                      'NexusLibrary',
-                      // Outside the type ramp on purpose: the wordmark is set tighter and
-                      // heavier than displayXl, a brand decision rather than a text tier.
-                      style: NexusType.displayXl.copyWith(
-                        color: colours.headingText,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -3,
-                        height: 1.3,
+      body: GestureDetector(
+        // Anywhere that is not a field or a control dismisses the keyboard. Translucent so
+        // the taps that do belong to something still reach it: hit testing runs deepest
+        // first, and this only catches what nothing else wanted.
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(
+                    top: _topInset,
+                    left: NexusSpacing.screenMargin,
+                    right: NexusSpacing.screenMargin,
+                    bottom: NexusSpacing.xl,
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      Text(
+                        'NexusLibrary',
+                        // Outside the type ramp on purpose: the wordmark is set tighter and
+                        // heavier than displayXl, a brand decision rather than a text tier.
+                        style: NexusType.displayXl.copyWith(
+                          color: colours.headingText,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -3,
+                          height: 1.3,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: NexusSpacing.xs),
-                    Text(
-                      blurb,
-                      textAlign: TextAlign.center,
-                      style: NexusType.bodySm.copyWith(color: colours.metaText),
-                    ),
-                    const SizedBox(height: NexusSpacing.xl),
-                    ...children,
-                  ],
+                      const SizedBox(height: NexusSpacing.xs),
+                      Text(
+                        blurb,
+                        textAlign: TextAlign.center,
+                        style: NexusType.bodySm.copyWith(
+                          color: colours.metaText,
+                        ),
+                      ),
+                      const SizedBox(height: NexusSpacing.xl),
+                      ...children,
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (footer != null)
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: NexusSpacing.screenMargin,
-                  right: NexusSpacing.screenMargin,
-                  bottom: NexusSpacing.xs,
+              if (footer != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: NexusSpacing.screenMargin,
+                    right: NexusSpacing.screenMargin,
+                    bottom: NexusSpacing.xs,
+                  ),
+                  child: footer,
                 ),
-                child: footer,
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -90,7 +100,7 @@ class AuthPage extends StatelessWidget {
 
 /// One field in an [InsetCard]. Borderless: the card and its separators draw the structure,
 /// so a border of its own would be a second box around the same thing.
-class AuthField extends StatelessWidget {
+class AuthField extends StatefulWidget {
   const AuthField({
     required this.controller,
     required this.hint,
@@ -104,32 +114,60 @@ class AuthField extends StatelessWidget {
 
   final TextEditingController controller;
   final String hint;
+
+  /// Whether the field hides what is typed. A field that does gets a control for looking at
+  /// it: the commonest reason a password is refused is a typo in the one box nobody can read.
   final bool obscure;
+
   final TextInputType? keyboardType;
   final TextInputAction textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onSubmitted;
 
   @override
+  State<AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<AuthField> {
+  late bool _hidden = widget.obscure;
+
+  @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
 
     return TextField(
-      controller: controller,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      autofillHints: autofillHints,
-      onSubmitted: onSubmitted,
+      controller: widget.controller,
+      obscureText: _hidden,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      autofillHints: widget.autofillHints,
+      onSubmitted: widget.onSubmitted,
       style: NexusType.bodyMd.copyWith(color: colours.headingText),
       cursorColor: colours.link,
       decoration: InputDecoration(
-        hintText: hint,
+        hintText: widget.hint,
         hintStyle: NexusType.bodyMd.copyWith(color: colours.metaText),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: NexusSpacing.md,
           vertical: NexusSpacing.md,
+        ),
+        suffixIcon: widget.obscure
+            ? GestureDetector(
+                onTap: () => setState(() => _hidden = !_hidden),
+                behavior: HitTestBehavior.opaque,
+                child: Icon(
+                  _hidden ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
+                  size: 20,
+                  color: colours.metaText,
+                  semanticLabel: _hidden ? 'Show password' : 'Hide password',
+                ),
+              )
+            : null,
+        suffixIconConstraints: const BoxConstraints(
+          // Keeps the glyph off the card edge without stretching the row.
+          minWidth: NexusSpacing.minimumTapTarget,
+          minHeight: NexusSpacing.minimumTapTarget,
         ),
       ),
     );
@@ -165,10 +203,16 @@ class AuthFooterLink extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             if (prompt != null) ...<Widget>[
-              Text(prompt!, style: NexusType.captionMd.copyWith(color: colours.metaText)),
+              Text(
+                prompt!,
+                style: NexusType.captionMd.copyWith(color: colours.metaText),
+              ),
               const SizedBox(width: NexusSpacing.xxs),
             ],
-            Text(action, style: NexusType.buttonMd.copyWith(color: colours.link)),
+            Text(
+              action,
+              style: NexusType.buttonMd.copyWith(color: colours.link),
+            ),
           ],
         ),
       ),

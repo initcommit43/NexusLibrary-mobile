@@ -95,129 +95,140 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     final width = MediaQuery.sizeOf(context).width;
     final cardWidth =
-        (width - NexusSpacing.screenMargin * 2 - NexusSpacing.sm * (_columns - 1)) /
+        (width -
+            NexusSpacing.screenMargin * 2 -
+            NexusSpacing.sm * (_columns - 1)) /
         _columns;
 
     return Scaffold(
       backgroundColor: colours.pageSurface,
       body: SafeArea(
         bottom: false,
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: RefreshIndicator(
-            onRefresh: () async => ref.refresh(libraryProvider.future),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              slivers: <Widget>[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      NexusSpacing.screenMargin,
-                      NexusSpacing.md,
-                      NexusSpacing.screenMargin,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        // A tab destination, so no back control: the title carries it.
-                        Text(
-                          'Library',
-                          style: NexusType.displayXl.copyWith(
-                            color: colours.headingText,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -3,
-                            height: 1.3,
-                          ),
-                        ),
-                        // Only a module holding more than one medium has a switch.
-                        if (module.namesTypes) ...<Widget>[
-                          const SizedBox(height: NexusSpacing.lg),
-                          _MediaTypeSwitch(
-                            module: module,
-                            selected: mediaType,
-                            onChanged: (value) => setState(() => _mediaType = value),
-                          ),
-                        ],
-                        const SizedBox(height: NexusSpacing.lg),
-                      ],
-                    ),
-                  ),
+        child: GestureDetector(
+          // Anywhere off a field or a control puts the keyboard away. Translucent so the
+          // taps that do belong to something still reach it.
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: RefreshIndicator(
+              onRefresh: () async => ref.refresh(libraryProvider.future),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                SliverToBoxAdapter(
-                  child: _StatusChips(
-                    mediaType: mediaType,
-                    counts: counts,
-                    selected: _status,
-                    onChanged: (value) => setState(() => _status = value),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: ClipRect(
-                    child: AnimatedSize(
-                      duration: const Duration(milliseconds: 340),
-                      // Overshoots and settles, which is the bounce.
-                      curve: Curves.easeOutBack,
-                      alignment: Alignment.topCenter,
-                      child: _searching
-                          ? _SearchField(
-                              controller: _query,
-                              focus: _focus,
-                              onChanged: (_) => setState(() {}),
-                              onCleared: () => setState(() {
-                                _query.clear();
-                                _searching = false;
-                              }),
-                            )
-                          : const SizedBox(width: double.infinity),
-                    ),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: NexusSpacing.lg)),
-                if (library.hasError)
-                  _Message('${library.error}')
-                else if (library.isLoading && entries.isEmpty)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (held.isEmpty)
-                  _Message(
-                    _query.text.isEmpty
-                        ? 'Nothing on this shelf yet.'
-                        : 'Nothing here matches that.',
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: NexusSpacing.screenMargin,
-                    ),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: _columns,
-                        crossAxisSpacing: NexusSpacing.sm,
-                        mainAxisSpacing: NexusSpacing.md,
-                        mainAxisExtent: PosterCard.heightFor(cardWidth),
+                slivers: <Widget>[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        NexusSpacing.screenMargin,
+                        NexusSpacing.md,
+                        NexusSpacing.screenMargin,
+                        0,
                       ),
-                      itemCount: held.length,
-                      itemBuilder: (context, index) {
-                        final entry = held[index];
-                        return PosterCard(
-                          title: entry.title,
-                          caption: progressLine(entry),
-                          coverUrl: entry.coverUrl,
-                          width: cardWidth,
-                        );
-                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          // A tab destination, so no back control: the title carries it.
+                          Text(
+                            'Library',
+                            style: NexusType.displayXl.copyWith(
+                              color: colours.headingText,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -3,
+                              height: 1.3,
+                            ),
+                          ),
+                          // Only a module holding more than one medium has a switch.
+                          if (module.namesTypes) ...<Widget>[
+                            const SizedBox(height: NexusSpacing.lg),
+                            _MediaTypeSwitch(
+                              module: module,
+                              selected: mediaType,
+                              onChanged: (value) =>
+                                  setState(() => _mediaType = value),
+                            ),
+                          ],
+                          const SizedBox(height: NexusSpacing.lg),
+                        ],
+                      ),
                     ),
                   ),
-                // Room for the bar that floats over the foot of the screen.
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: NexusTabBar.reservedHeight),
-                ),
-              ],
+                  SliverToBoxAdapter(
+                    child: _StatusChips(
+                      mediaType: mediaType,
+                      counts: counts,
+                      selected: _status,
+                      onChanged: (value) => setState(() => _status = value),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: ClipRect(
+                      child: AnimatedSize(
+                        duration: const Duration(milliseconds: 340),
+                        // Overshoots and settles, which is the bounce.
+                        curve: Curves.easeOutBack,
+                        alignment: Alignment.topCenter,
+                        child: _searching
+                            ? _SearchField(
+                                controller: _query,
+                                focus: _focus,
+                                onChanged: (_) => setState(() {}),
+                                onCleared: () => setState(() {
+                                  _query.clear();
+                                  _searching = false;
+                                }),
+                              )
+                            : const SizedBox(width: double.infinity),
+                      ),
+                    ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: NexusSpacing.lg),
+                  ),
+                  if (library.hasError)
+                    _Message('${library.error}')
+                  else if (library.isLoading && entries.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (held.isEmpty)
+                    _Message(
+                      _query.text.isEmpty
+                          ? 'Nothing on this shelf yet.'
+                          : 'Nothing here matches that.',
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NexusSpacing.screenMargin,
+                      ),
+                      sliver: SliverGrid.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: _columns,
+                          crossAxisSpacing: NexusSpacing.sm,
+                          mainAxisSpacing: NexusSpacing.md,
+                          mainAxisExtent: PosterCard.heightFor(cardWidth),
+                        ),
+                        itemCount: held.length,
+                        itemBuilder: (context, index) {
+                          final entry = held[index];
+                          return PosterCard(
+                            title: entry.title,
+                            caption: progressLine(entry),
+                            coverUrl: entry.coverUrl,
+                            width: cardWidth,
+                          );
+                        },
+                      ),
+                    ),
+                  // Room for the bar that floats over the foot of the screen.
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: NexusTabBar.reservedHeight),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -331,8 +342,9 @@ class _MediaTypeSwitch extends StatelessWidget {
                   color: type.mediaType == selected
                       ? colours.headingText
                       : colours.metaText,
-                  fontWeight:
-                      type.mediaType == selected ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: type.mediaType == selected
+                      ? FontWeight.w600
+                      : FontWeight.w400,
                 ),
               ),
             ),
@@ -362,11 +374,14 @@ class _StatusChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.screenMargin),
+      padding: const EdgeInsets.symmetric(
+        horizontal: NexusSpacing.screenMargin,
+      ),
       child: Row(
         children: <Widget>[
           for (final status in libraryShelves) ...<Widget>[
-            if (status != libraryShelves.first) const SizedBox(width: NexusSpacing.xs),
+            if (status != libraryShelves.first)
+              const SizedBox(width: NexusSpacing.xs),
             _Chip(
               label: shelfLabel(mediaType, status),
               count: counts[status] ?? 0,
@@ -402,7 +417,10 @@ class _Chip extends StatelessWidget {
       onTap: onPressed,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.sm, vertical: 7),
+        padding: const EdgeInsets.symmetric(
+          horizontal: NexusSpacing.sm,
+          vertical: 7,
+        ),
         decoration: BoxDecoration(
           color: on ? NexusPalette.primary : colours.cardSurface,
           borderRadius: BorderRadius.circular(NexusRadius.full),
@@ -440,7 +458,9 @@ class _Message extends StatelessWidget {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: NexusType.bodySm.copyWith(color: NexusColors.of(context).metaText),
+          style: NexusType.bodySm.copyWith(
+            color: NexusColors.of(context).metaText,
+          ),
         ),
       ),
     ),

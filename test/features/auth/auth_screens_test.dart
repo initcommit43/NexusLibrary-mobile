@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,28 @@ void main() {
       expect(find.text('No connection.'), findsOneWidget);
     });
 
+    testWidgets('hides the password until it is asked to show it', (tester) async {
+      await pump(tester, const SignInScreen());
+
+      TextField passwordField() =>
+          tester.widget<TextField>(find.byType(TextField).last);
+
+      expect(passwordField().obscureText, isTrue);
+      // Only the password carries the control; there is nothing to reveal in an address.
+      expect(find.byIcon(CupertinoIcons.eye), findsOneWidget);
+
+      await tester.tap(find.byIcon(CupertinoIcons.eye));
+      await tester.pump();
+
+      expect(passwordField().obscureText, isFalse);
+      expect(find.byIcon(CupertinoIcons.eye_slash), findsOneWidget);
+
+      await tester.tap(find.byIcon(CupertinoIcons.eye_slash));
+      await tester.pump();
+
+      expect(passwordField().obscureText, isTrue);
+    });
+
     testWidgets('prefers field errors where the server gave them', (tester) async {
       await pump(tester, const SignInScreen());
 
@@ -122,6 +145,8 @@ void main() {
       await pump(tester, const RegisterScreen());
 
       expect(find.byType(TextField), findsNWidgets(4));
+      // Both password boxes can be looked at; a typo in either costs an account.
+      expect(find.byIcon(CupertinoIcons.eye), findsNWidgets(2));
       expect(find.text('Username'), findsOneWidget);
       expect(find.text('Confirm password'), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
