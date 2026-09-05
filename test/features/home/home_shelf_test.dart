@@ -1,0 +1,162 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_library/src/core/domain/media_type.dart';
+import 'package:nexus_library/src/core/domain/progress_unit.dart';
+import 'package:nexus_library/src/core/domain/source.dart';
+import 'package:nexus_library/src/core/domain/tracking_status.dart';
+import 'package:nexus_library/src/features/catalog/domain/search_result.dart';
+import 'package:nexus_library/src/features/home/domain/home_shelf.dart';
+import 'package:nexus_library/src/features/library/domain/tracked_item.dart';
+
+TrackedItem _entry({
+  Map<String, dynamic> metadata = const <String, dynamic>{},
+  int? progressCurrent,
+  int? progressMax,
+  ProgressUnit? progressUnit,
+}) => TrackedItem(
+  id: 1,
+  mediaType: MediaType.anime,
+  source: Source.anilist,
+  externalId: '1',
+  title: 'Frieren',
+  status: TrackingStatus.inProgress,
+  isFavourite: false,
+  metadata: metadata,
+  progressCurrent: progressCurrent,
+  progressMax: progressMax,
+  progressUnit: progressUnit,
+);
+
+void main() {
+  final now = DateTime.utc(2026, 9, 5, 12);
+
+  group('airingCountdown', () {
+    test('reads in minutes under the hour', () {
+      expect(airingCountdown(now.add(const Duration(minutes: 17)), now: now), '17 minutes');
+    });
+
+    test('reads in hours under the day', () {
+      expect(airingCountdown(now.add(const Duration(hours: 3)), now: now), '3 hours');
+    });
+
+    test('reads in days beyond that', () {
+      expect(airingCountdown(now.add(const Duration(days: 2)), now: now), '2 days');
+    });
+
+    test('drops the plural for exactly one', () {
+      expect(airingCountdown(now.add(const Duration(days: 1)), now: now), '1 day');
+      expect(airingCountdown(now.add(const Duration(hours: 1)), now: now), '1 hour');
+      expect(airingCountdown(now.add(const Duration(minutes: 1)), now: now), '1 minute');
+    });
+
+    test('is null once the time has passed', () {
+      expect(airingCountdown(now.subtract(const Duration(minutes: 1)), now: now), isNull);
+      expect(airingCountdown(now, now: now), isNull);
+    });
+  });
+
+  group('airingCaption', () {
+    test('names the episode and the wait', () {
+      expect(
+        airingCaption(10, now.add(const Duration(hours: 3)), now: now),
+        'Ep 10 in 3 hours',
+      );
+    });
+
+    test('says an episode is out once its time has passed', () {
+      expect(airingCaption(10, now.subtract(const Duration(hours: 1)), now: now), 'Ep 10 out now');
+    });
+  });
+
+  group('nextEpisodeOf', () {
+    test('reads the episode and its airing time', () {
+      final next = nextEpisodeOf(
+        _entry(metadata: <String, dynamic>{
+          'nextEpisode': <String, dynamic>{'episode': 12, 'airingAt': 1789000000},
+        }),
+      );
+
+      expect(next?.episode, 12);
+      expect(next?.airingAt, DateTime.fromMillisecondsSinceEpoch(1789000000 * 1000));
+    });
+
+    test('is null where nothing is airing', () {
+      expect(nextEpisodeOf(_entry()), isNull);
+    });
+
+    test('is null rather than throwing on a shape it does not recognise', () {
+      expect(nextEpisodeOf(_entry(metadata: {'nextEpisode': 'soon'})), isNull);
+      expect(
+        nextEpisodeOf(_entry(metadata: {'nextEpisode': <String, dynamic>{'episode': '12'}})),
+        isNull,
+      );
+    });
+  });
+
+  group('progressCaption', () {
+    test('names what the number counts', () {
+      expect(
+        progressCaption(_entry(progressCurrent: 18, progressMax: 28, progressUnit: ProgressUnit.episodes)),
+        'Ep 18 of 28',
+      );
+      expect(
+        progressCaption(_entry(progressCurrent: 364, progressMax: 374, progressUnit: ProgressUnit.chapters)),
+        'Ch 364 of 374',
+      );
+      expect(
+        progressCaption(_entry(progressCurrent: 210, progressMax: 336, progressUnit: ProgressUnit.pages)),
+        'Page 210 of 336',
+      );
+    });
+
+    test('drops the total where the source does not know one', () {
+      expect(
+        progressCaption(_entry(progressCurrent: 18, progressUnit: ProgressUnit.episodes)),
+        'Ep 18',
+      );
+    });
+
+    test('shows playtime in hours, with nothing to be out of', () {
+      expect(
+        progressCaption(_entry(progressCurrent: 5400, progressUnit: ProgressUnit.minutes)),
+        '90 h',
+      );
+    });
+
+    test('is null for an entry with no progress recorded', () {
+      expect(progressCaption(_entry()), isNull);
+    });
+  });
+
+  group('catalogueCaption', () {
+    SearchResult result({DateTime? released, Map<String, dynamic> facets = const {}}) =>
+        SearchResult(
+          mediaType: MediaType.anime,
+          source: Source.anilist,
+          externalId: '1',
+          title: 'Frieren',
+          releaseDate: released,
+          facets: facets,
+        );
+
+    test('joins the year and whatever length the source knows', () {
+      expect(
+        catalogueCaption(result(released: DateTime.utc(2023), facets: {'episodes': 28})),
+        '2023 · 28 eps',
+      );
+      expect(
+        catalogueCaption(result(released: DateTime.utc(2018), facets: {'chapters': 271})),
+        '2018 · 271 ch',
+      );
+    });
+
+    test('drops a part the source has nothing for', () {
+      expect(catalogueCaption(result(released: DateTime.utc(2023))), '2023');
+      expect(catalogueCaption(result(facets: {'episodes': 28})), '28 eps');
+      expect(catalogueCaption(result()), '');
+    });
+
+    test('ignores a facet of an unexpected shape', () {
+      expect(catalogueCaption(result(released: DateTime.utc(2023), facets: {'episodes': '28'})), '2023');
+    });
+  });
+}
