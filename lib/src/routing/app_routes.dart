@@ -20,7 +20,10 @@ enum AppRoute {
   library('/library'),
 
   /// Who the reader is, and the way into settings.
-  profile('/profile');
+  profile('/profile'),
+
+  /// Everything v1 lets a reader change.
+  settings('/settings');
 
   const AppRoute(this.path);
 

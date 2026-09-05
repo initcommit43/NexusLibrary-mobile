@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_palette.dart';
@@ -8,6 +9,7 @@ import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
 import '../../../core/ui/nexus_tab_bar.dart';
+import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_controller.dart';
 
 /// Who the reader is, and the way into settings.
@@ -49,13 +51,14 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: NexusSpacing.lg),
               _Identity(username: reader?.username, email: reader?.email),
               const SizedBox(height: NexusSpacing.lg),
-              const InsetCard(
+              InsetCard(
                 children: <Widget>[
-                  // Exactly what v1 settings holds. None of them lead anywhere yet.
-                  _Setting(label: 'Appearance'),
-                  _Setting(label: 'Modules'),
-                  _Setting(label: 'Favourite rows'),
-                  _Setting(label: 'Account'),
+                  // One row rather than four. The four were standing in for a settings page
+                  // that did not exist; now that it does, they are its sections.
+                  _Setting(
+                    label: 'Settings',
+                    onPressed: () => context.pushNamed(AppRoute.settings.name),
+                  ),
                 ],
               ),
             ],
@@ -124,27 +127,31 @@ class _Identity extends StatelessWidget {
 }
 
 class _Setting extends StatelessWidget {
-  const _Setting({required this.label});
+  const _Setting({required this.label, this.onPressed});
 
   final String label;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
 
-    return SizedBox(
-      height: 52,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.md),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Text(
-              label,
-              style: NexusType.bodyMd.copyWith(color: colours.headingText),
-            ),
-            Icon(CupertinoIcons.chevron_forward, size: 14, color: colours.metaText),
-          ],
+    return InkWell(
+      onTap: onPressed,
+      child: SizedBox(
+        height: 52,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.md),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(
+                label,
+                style: NexusType.bodyMd.copyWith(color: colours.headingText),
+              ),
+              Icon(CupertinoIcons.chevron_forward, size: 14, color: colours.metaText),
+            ],
+          ),
         ),
       ),
     );

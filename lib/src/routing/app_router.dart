@@ -10,6 +10,7 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/home/presentation/module_picker_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 import 'app_routes.dart';
 import 'splash_screen.dart';
@@ -126,6 +127,11 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.activity.path,
         name: AppRoute.activity.name,
         pageBuilder: (context, state) => _swipeable(state, const ActivityScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.settings.path,
+        name: AppRoute.settings.name,
+        pageBuilder: (context, state) => _swipeable(state, const SettingsScreen()),
       ),
     ],
   );
