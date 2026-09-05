@@ -66,16 +66,27 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         onPressed: () => context.pop(),
                       ),
                       const SizedBox(height: NexusSpacing.md),
-                      Text(
-                        'Activity',
-                        // The same treatment the wordmark uses, so a sub-page still reads as
-                        // the same product.
-                        style: NexusType.displayXl.copyWith(
-                          color: colours.headingText,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -3,
-                          height: 1.3,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            // The title follows the tab rather than naming the screen: the
+                            // two halves are what the reader came for, and the page itself
+                            // has no name they would recognise.
+                            _showing == _Feed.notifications ? 'Notifications' : 'Activity',
+                            // The same treatment the wordmark uses, so a sub-page still
+                            // reads as the same product.
+                            style: NexusType.displayXl.copyWith(
+                              color: colours.headingText,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -3,
+                              height: 1.3,
+                            ),
+                          ),
+                          _MarkAllRead(showing: _showing),
+                        ],
                       ),
                       const SizedBox(height: NexusSpacing.lg),
                       SizedBox(
@@ -109,6 +120,39 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 const _Activity(),
               const SliverToBoxAdapter(child: SizedBox(height: NexusSpacing.xl)),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Clears the unread marks in one go.
+///
+/// Kept on both tabs rather than shown only where it works. It has nothing to do on the
+/// activity half, but a control that comes and goes as the tab changes reads as the screen
+/// rearranging itself — so it stays put and goes quiet instead. The same rule covers a
+/// notifications list with nothing unread in it.
+class _MarkAllRead extends ConsumerWidget {
+  const _MarkAllRead({required this.showing});
+
+  final _Feed showing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colours = NexusColors.of(context);
+    final unread = ref.watch(unreadNotificationsProvider);
+    final live = showing == _Feed.notifications && unread > 0;
+
+    return GestureDetector(
+      onTap: live ? () => ref.read(notificationsProvider.notifier).markAllRead() : null,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: NexusSpacing.xs),
+        child: Text(
+          'Mark all read',
+          style: NexusType.buttonMd.copyWith(
+            color: live ? colours.link : colours.disabledText,
           ),
         ),
       ),

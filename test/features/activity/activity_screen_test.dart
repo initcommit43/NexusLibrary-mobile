@@ -147,6 +147,54 @@ void main() {
     expect(notifications.marked, isEmpty);
   });
 
+  testWidgets('titles itself after the tab in view', (tester) async {
+    await pump(tester, waiting: <NotificationItem>[_item(1, read: false)]);
+
+    // The tab label and the title read the same word, so both are present twice.
+    expect(find.text('Notifications'), findsNWidgets(2));
+
+    await tester.tap(find.text('Activity'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Activity'), findsNWidgets(2));
+    expect(find.text('Notifications'), findsOneWidget);
+  });
+
+  testWidgets('clears every unread mark at once', (tester) async {
+    await pump(tester, waiting: <NotificationItem>[
+      _item(1, read: false),
+      _item(2, read: false, title: 'Vinland Saga'),
+    ]);
+
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+
+    expect(notifications.markAllCalls, 1);
+  });
+
+  testWidgets('the control stays put on the activity tab rather than vanishing', (tester) async {
+    await pump(tester, waiting: <NotificationItem>[_item(1, read: false)]);
+
+    await tester.tap(find.text('Activity'));
+    await tester.pumpAndSettle();
+
+    // Still there, but it has nothing to do on this half.
+    expect(find.text('Mark all read'), findsOneWidget);
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+
+    expect(notifications.markAllCalls, 0);
+  });
+
+  testWidgets('does nothing when there is nothing unread', (tester) async {
+    await pump(tester, waiting: <NotificationItem>[_item(1, read: true)]);
+
+    await tester.tap(find.text('Mark all read'));
+    await tester.pumpAndSettle();
+
+    expect(notifications.markAllCalls, 0);
+  });
+
   testWidgets('switches to the activity half, grouped by day', (tester) async {
     await pump(
       tester,
