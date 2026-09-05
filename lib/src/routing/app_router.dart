@@ -8,6 +8,9 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/home/presentation/module_picker_screen.dart';
+import '../features/library/presentation/library_screen.dart';
+import '../features/profile/presentation/profile_screen.dart';
+import 'app_shell.dart';
 import 'app_routes.dart';
 import 'splash_screen.dart';
 
@@ -81,10 +84,38 @@ GoRouter appRouter(Ref ref) {
         name: AppRoute.register.name,
         pageBuilder: (context, state) => _swipeable(state, const RegisterScreen()),
       ),
-      GoRoute(
-        path: AppRoute.home.path,
-        name: AppRoute.home.name,
-        builder: (context, state) => const HomeScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoute.home.path,
+                name: AppRoute.home.name,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoute.library.path,
+                name: AppRoute.library.name,
+                builder: (context, state) => const LibraryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoute.profile.path,
+                name: AppRoute.profile.name,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoute.modules.path,

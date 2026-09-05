@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
+import '../../../core/ui/nexus_tab_bar.dart';
 import '../../../routing/app_routes.dart';
 import '../application/home_shelves.dart';
 import '../domain/home_shelf.dart';
@@ -41,6 +42,10 @@ class HomeScreen extends ConsumerWidget {
                 AsyncError(:final error) => _Filler(child: _Failed(error: error)),
                 _ => const _Filler(child: CircularProgressIndicator()),
               },
+              // Room for the bar that floats over the foot of the screen.
+              const SliverToBoxAdapter(
+                child: SizedBox(height: NexusTabBar.reservedHeight),
+              ),
             ],
           ),
         ),

@@ -14,7 +14,13 @@ enum AppRoute {
   modules('/modules'),
 
   /// What was waiting, and what the reader has done.
-  activity('/activity');
+  activity('/activity'),
+
+  /// Everything the reader is tracking in the module they are in.
+  library('/library'),
+
+  /// Who the reader is, and the way into settings.
+  profile('/profile');
 
   const AppRoute(this.path);
 
