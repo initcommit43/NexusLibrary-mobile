@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/app.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
+import 'package:nexus_library/src/features/home/presentation/home_screen.dart';
 import 'package:nexus_library/src/routing/app_router.dart';
 import 'package:nexus_library/src/routing/app_routes.dart';
 
@@ -63,7 +64,7 @@ void main() {
     auth.settleRestore(_reader);
     await tester.pumpAndSettle();
 
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('leaves register reachable while signed out', (tester) async {
@@ -97,7 +98,7 @@ void main() {
     auth.emit(const AsyncData<AuthUser?>(_reader));
     await tester.pumpAndSettle();
 
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('returns to sign in when the session ends', (tester) async {
