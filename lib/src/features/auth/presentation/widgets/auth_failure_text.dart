@@ -10,14 +10,20 @@ import '../../../../core/theme/nexus_type.dart';
 /// names its fields in its own vocabulary, and matching those to the boxes on screen would be
 /// a mapping to keep in step with a service that is free to add to it.
 class AuthFailureText extends StatelessWidget {
-  const AuthFailureText({required this.error, super.key});
+  const AuthFailureText({required this.error, super.key}) : _fixed = null;
+
+  /// A refusal this app made on its own, before anything was sent.
+  const AuthFailureText.message(String message, {super.key})
+      : error = message,
+        _fixed = message;
 
   final Object error;
+  final String? _fixed;
 
   @override
   Widget build(BuildContext context) {
     return Text(
-      _describe(error),
+      _fixed ?? _describe(error),
       textAlign: TextAlign.center,
       style: NexusType.captionMd.copyWith(color: NexusPalette.warning),
     );

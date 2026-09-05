@@ -59,6 +59,7 @@ void main() {
       expect(find.text('Password'), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
+      expect(find.text('Forgot password?'), findsOneWidget);
     });
 
     testWidgets('sends what was typed, with the address trimmed', (tester) async {
@@ -117,29 +118,66 @@ void main() {
   });
 
   group('register', () {
-    testWidgets('asks for a username as well', (tester) async {
+    testWidgets('asks for a username and the password twice', (tester) async {
       await pump(tester, const RegisterScreen());
 
-      expect(find.byType(TextField), findsNWidgets(3));
+      expect(find.byType(TextField), findsNWidgets(4));
       expect(find.text('Username'), findsOneWidget);
+      expect(find.text('Confirm password'), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
     });
 
-    testWidgets('sends all three fields', (tester) async {
+    testWidgets('sends the account once both passwords agree', (tester) async {
       await pump(tester, const RegisterScreen());
 
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'reader@example.com');
       await tester.enterText(fields.at(1), 'reader');
       await tester.enterText(fields.at(2), 'hunter2');
+      await tester.enterText(fields.at(3), 'hunter2');
       await tester.tap(find.text('Create account'));
       await tester.pump();
 
+      // The confirmation is a check on the typing, not a field the server is told about.
       expect(auth.registrations.single, <String, String>{
         'email': 'reader@example.com',
         'username': 'reader',
         'password': 'hunter2',
       });
+    });
+
+    testWidgets('will not send two passwords that disagree', (tester) async {
+      await pump(tester, const RegisterScreen());
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'reader@example.com');
+      await tester.enterText(fields.at(1), 'reader');
+      await tester.enterText(fields.at(2), 'hunter2');
+      await tester.enterText(fields.at(3), 'hunter3');
+      await tester.tap(find.text('Create account'));
+      await tester.pump();
+
+      expect(auth.registrations, isEmpty);
+      expect(find.text('Those passwords do not match.'), findsOneWidget);
+    });
+
+    testWidgets('clears the mismatch once the two agree', (tester) async {
+      await pump(tester, const RegisterScreen());
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'reader@example.com');
+      await tester.enterText(fields.at(1), 'reader');
+      await tester.enterText(fields.at(2), 'hunter2');
+      await tester.enterText(fields.at(3), 'hunter3');
+      await tester.tap(find.text('Create account'));
+      await tester.pump();
+
+      await tester.enterText(fields.at(3), 'hunter2');
+      await tester.tap(find.text('Create account'));
+      await tester.pump();
+
+      expect(find.text('Those passwords do not match.'), findsNothing);
+      expect(auth.registrations, hasLength(1));
     });
 
     testWidgets('will not submit until every field has something in it', (tester) async {

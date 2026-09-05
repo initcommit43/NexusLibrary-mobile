@@ -21,21 +21,33 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final TextEditingController _email = TextEditingController();
   final TextEditingController _username = TextEditingController();
   final TextEditingController _password = TextEditingController();
+  final TextEditingController _confirm = TextEditingController();
+
+  /// Set when the two passwords disagree. Checked here rather than at the server because it
+  /// is a typo in one box, not a question about the account.
+  bool _mismatch = false;
 
   @override
   void dispose() {
     _email.dispose();
     _username.dispose();
     _password.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (_email.text.trim().isEmpty ||
         _username.text.trim().isEmpty ||
-        _password.text.isEmpty) {
+        _password.text.isEmpty ||
+        _confirm.text.isEmpty) {
       return;
     }
+    if (_password.text != _confirm.text) {
+      setState(() => _mismatch = true);
+      return;
+    }
+    setState(() => _mismatch = false);
     ref.read(authControllerProvider.notifier).register(
       email: _email.text.trim(),
       username: _username.text.trim(),
@@ -49,6 +61,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     return AuthPage(
       blurb: 'One Library to rule them all',
+      footer: AuthFooterLink(
+        prompt: 'Already have an account?',
+        action: 'Sign in',
+        // Back rather than a fresh push, so signing in and registering cannot stack up.
+        onPressed: () => context.pop(),
+      ),
       children: <Widget>[
         AutofillGroup(
           child: InsetCard(
@@ -68,6 +86,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 controller: _password,
                 hint: 'Password',
                 obscure: true,
+                autofillHints: const <String>[AutofillHints.newPassword],
+              ),
+              AuthField(
+                controller: _confirm,
+                hint: 'Confirm password',
+                obscure: true,
                 textInputAction: TextInputAction.done,
                 autofillHints: const <String>[AutofillHints.newPassword],
                 onSubmitted: (_) => _submit(),
@@ -75,19 +99,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ],
           ),
         ),
-        if (auth.hasError) ...<Widget>[
+        if (_mismatch) ...<Widget>[
+          const SizedBox(height: NexusSpacing.md),
+          const AuthFailureText.message('Those passwords do not match.'),
+        ] else if (auth.hasError) ...<Widget>[
           const SizedBox(height: NexusSpacing.md),
           AuthFailureText(error: auth.error!),
         ],
         const SizedBox(height: NexusSpacing.lg),
         PrimaryButton(label: 'Create account', busy: auth.isLoading, onPressed: _submit),
-        const SizedBox(height: NexusSpacing.xs),
-        AuthFooterLink(
-          prompt: 'Already have an account?',
-          action: 'Sign in',
-          // Back rather than a fresh push, so signing in and registering cannot stack up.
-          onPressed: () => context.pop(),
-        ),
       ],
     );
   }
