@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/nexus_colors.dart';
+import '../../../core/theme/nexus_palette.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
@@ -154,15 +155,21 @@ class _Notifications extends ConsumerWidget {
             separatorInset: FeedRow.textInset,
             children: <Widget>[
               for (final item in value.items)
-                FeedRow(
-                  title: item.title,
-                  note: notificationMessage(item),
-                  when: relativeAge(item.createdAt),
-                  coverUrl: item.coverUrl,
-                  unread: !item.isRead,
-                  onPressed: item.isRead
-                      ? null
-                      : () => ref.read(notificationsProvider.notifier).markRead(item.id),
+                _Swipeable(
+                  id: item.id,
+                  // Only an unread row has anything to do, so only an unread row moves.
+                  enabled: !item.isRead,
+                  onSwiped: () => ref.read(notificationsProvider.notifier).markRead(item.id),
+                  child: FeedRow(
+                    title: item.title,
+                    note: notificationMessage(item),
+                    when: relativeAge(item.createdAt),
+                    coverUrl: item.coverUrl,
+                    unread: !item.isRead,
+                    onPressed: item.isRead
+                        ? null
+                        : () => ref.read(notificationsProvider.notifier).markRead(item.id),
+                  ),
                 ),
             ],
           ),
@@ -171,6 +178,57 @@ class _Notifications extends ConsumerWidget {
       AsyncError(:final error) => _Message('$error'),
       _ => const _Waiting(),
     };
+  }
+}
+
+/// A row that marks itself read when dragged aside.
+///
+/// The row stays put afterwards rather than disappearing: marking something read changes
+/// how it looks, not whether it happened, and a list that shortens under the thumb loses the
+/// place the reader was keeping. So the drag is refused once it has done its work, and the
+/// row springs back with its dot gone.
+class _Swipeable extends StatelessWidget {
+  const _Swipeable({
+    required this.id,
+    required this.child,
+    required this.enabled,
+    required this.onSwiped,
+  });
+
+  /// The notification's own id, so a row keeps its identity as the list is refetched.
+  final int id;
+
+  final Widget child;
+  final bool enabled;
+  final VoidCallback onSwiped;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+
+    return Dismissible(
+      key: ValueKey<int>(id),
+      direction: DismissDirection.endToStart,
+      background: const ColoredBox(
+        color: NexusPalette.primary,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: NexusSpacing.lg),
+            child: Icon(
+              CupertinoIcons.checkmark,
+              size: 20,
+              color: NexusPalette.onPrimary,
+            ),
+          ),
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        onSwiped();
+        return false;
+      },
+      child: child,
+    );
   }
 }
 
