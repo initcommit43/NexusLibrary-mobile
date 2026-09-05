@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_failure.dart';
@@ -31,7 +32,13 @@ class AuthFailureText extends StatelessWidget {
 
   String _describe(Object error) {
     if (error is! ApiFailure) {
-      return 'Something went wrong. Try again.';
+      // Anything that is not a refusal from the server is a fault in the app or its build —
+      // a missing origin, a keychain that would not write. A shipped app has nothing useful
+      // to say about those, but hiding them while developing turns a one-line
+      // misconfiguration into an afternoon.
+      return kDebugMode
+          ? 'Something went wrong: $error'
+          : 'Something went wrong. Try again.';
     }
     if (error is ServerFailure && error.fieldErrors.isNotEmpty) {
       return error.fieldErrors.values.join('\n');
