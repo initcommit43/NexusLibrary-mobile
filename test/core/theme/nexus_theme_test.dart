@@ -148,7 +148,9 @@ void main() {
       final light = NexusTheme.light();
       final dark = NexusTheme.dark();
 
-      expect(light.scaffoldBackgroundColor, NexusPalette.canvasLight);
+      // The page is grounded in the cooler surface and cards are raised off it with the
+      // lighter one, which is the arrangement the design uses.
+      expect(light.scaffoldBackgroundColor, NexusPalette.surfaceCard);
       expect(dark.scaffoldBackgroundColor, NexusPalette.canvasDark);
       expect(light.extension<NexusColors>()!.headingText, NexusPalette.ink);
       expect(dark.extension<NexusColors>()!.headingText, NexusPalette.onDark);
@@ -175,7 +177,7 @@ void main() {
         ),
       );
 
-      expect(resolved.cardSurface, NexusPalette.surfaceCard);
+      expect(resolved.cardSurface, NexusPalette.canvasLight);
       expect(resolved.metaText, NexusPalette.muteLight);
     });
   });

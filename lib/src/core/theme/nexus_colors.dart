@@ -28,9 +28,15 @@ class NexusColors extends ThemeExtension<NexusColors> {
   /// Two fields have no published light alias: [elevatedSurface] and [filterSurface] take
   /// `--color-surface-soft` and `--color-surface-filter`, which are existing light-surface
   /// tokens rather than new values.
+  ///
+  /// [pageSurface] and [cardSurface] read against their token names on purpose. The design
+  /// grounds a screen in `--color-surface-card` and raises cards off it with the lighter
+  /// `--color-canvas-light`, which is the arrangement the mockups use: a cool grey page with
+  /// near-white cards on it. Taking the names literally would put the lighter value behind the
+  /// darker one and leave every card invisible.
   factory NexusColors.light() => const NexusColors(
-    pageSurface: NexusPalette.canvasLight,
-    cardSurface: NexusPalette.surfaceCard,
+    pageSurface: NexusPalette.surfaceCard,
+    cardSurface: NexusPalette.canvasLight,
     elevatedSurface: NexusPalette.surfaceSoft,
     filterSurface: NexusPalette.surfaceFilter,
     hairline: NexusPalette.hairlineLight,
