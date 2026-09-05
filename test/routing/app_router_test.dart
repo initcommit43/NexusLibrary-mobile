@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/app.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
+import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
+import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
 import 'package:nexus_library/src/features/home/presentation/home_screen.dart';
+import 'package:nexus_library/src/routing/splash_screen.dart';
 import 'package:nexus_library/src/routing/app_router.dart';
 import 'package:nexus_library/src/routing/app_routes.dart';
 
@@ -55,7 +58,7 @@ void main() {
     auth.settleRestore(null);
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byType(SignInScreen), findsOneWidget);
   });
 
   testWidgets('sends a restored session to home', (tester) async {
@@ -75,7 +78,7 @@ void main() {
     container.read(appRouterProvider).go(AppRoute.register.path);
     await tester.pumpAndSettle();
 
-    expect(find.text('Register'), findsOneWidget);
+    expect(find.byType(RegisterScreen), findsOneWidget);
   });
 
   testWidgets('does not flash the splash while a sign-in is in flight', (tester) async {
@@ -84,10 +87,12 @@ void main() {
     await tester.pumpAndSettle();
 
     auth.emit(const AsyncLoading<AuthUser?>());
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the submit button spins for as long as the sign-in is in flight,
+    // so there is no frame at which the tree goes quiet.
+    await tester.pump();
 
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(find.byType(SplashScreen), findsNothing);
   });
 
   testWidgets('opens home once a sign-in succeeds', (tester) async {
@@ -109,6 +114,6 @@ void main() {
     auth.emit(const AsyncData<AuthUser?>(null));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.byType(SignInScreen), findsOneWidget);
   });
 }

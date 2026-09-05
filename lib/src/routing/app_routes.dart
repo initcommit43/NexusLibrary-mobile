@@ -8,7 +8,10 @@ enum AppRoute {
   splash('/splash'),
   signIn('/sign-in'),
   register('/register'),
-  home('/');
+  home('/'),
+
+  /// Behind home: where the reader moves between modules.
+  modules('/modules');
 
   const AppRoute(this.path);
 

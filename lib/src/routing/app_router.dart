@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -6,6 +6,7 @@ import '../features/auth/application/auth_controller.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/home/presentation/module_picker_screen.dart';
 import 'app_routes.dart';
 import 'splash_screen.dart';
 
@@ -32,6 +33,13 @@ class _SessionGate extends ChangeNotifier {
 
   bool get signedIn => _signedIn;
 }
+
+/// A pushed screen that a rightward drag from the edge takes you back from.
+///
+/// Cupertino's page carries that gesture on every platform, not only iOS, so the same swipe
+/// works in the Android build the development loop runs on.
+Page<void> _swipeable(GoRouterState state, Widget child) =>
+    CupertinoPage<void>(key: state.pageKey, child: child);
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
@@ -70,12 +78,17 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoute.register.path,
         name: AppRoute.register.name,
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (context, state) => _swipeable(state, const RegisterScreen()),
       ),
       GoRoute(
         path: AppRoute.home.path,
         name: AppRoute.home.name,
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.modules.path,
+        name: AppRoute.modules.name,
+        pageBuilder: (context, state) => _swipeable(state, const ModulePickerScreen()),
       ),
     ],
   );

@@ -1,10 +1,12 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
+import '../../../routing/app_routes.dart';
 import '../application/home_shelves.dart';
 import '../domain/home_shelf.dart';
 import 'widgets/glass_button.dart';
@@ -64,11 +66,17 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              GlassButton(icon: CupertinoIcons.chevron_back),
-              GlassButton(icon: CupertinoIcons.bell_fill),
+              GlassButton(
+                icon: CupertinoIcons.chevron_back,
+                // Pushed, so the module picker can be dismissed with a rightward swipe as
+                // well as by its own control.
+                onPressed: () => context.pushNamed(AppRoute.modules.name),
+              ),
+              // Notifications have no screen yet.
+              const GlassButton(icon: CupertinoIcons.bell_fill),
             ],
           ),
           const SizedBox(height: NexusSpacing.md),
