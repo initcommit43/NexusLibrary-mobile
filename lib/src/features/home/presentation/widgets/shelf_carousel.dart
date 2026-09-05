@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/nexus_colors.dart';
 import '../../../../core/theme/nexus_spacing.dart';
 import '../../../../core/theme/nexus_type.dart';
+import '../../../../core/ui/poster_card.dart';
 import '../../domain/home_shelf.dart';
-import 'poster_card.dart';
 
 /// One row: its heading, and the covers under it.
 ///
@@ -37,7 +37,14 @@ class ShelfCarousel extends StatelessWidget {
             padding: const EdgeInsets.only(left: NexusSpacing.screenMargin),
             itemCount: shelf.posters.length,
             separatorBuilder: (context, index) => const SizedBox(width: NexusSpacing.sm),
-            itemBuilder: (context, index) => PosterCard(poster: shelf.posters[index]),
+            itemBuilder: (context, index) {
+              final poster = shelf.posters[index];
+              return PosterCard(
+                title: poster.title,
+                caption: poster.caption,
+                coverUrl: poster.coverUrl,
+              );
+            },
           ),
         ),
       ],
@@ -45,7 +52,7 @@ class ShelfCarousel extends StatelessWidget {
   }
 
   /// Cover, then the two text lines the card reserves, with their gaps.
-  static const double _carouselHeight = 238;
+  static final double _carouselHeight = PosterCard.heightFor(PosterCard.defaultWidth);
 }
 
 class _SectionHead extends StatelessWidget {

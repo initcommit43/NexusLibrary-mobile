@@ -1,27 +1,44 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/nexus_colors.dart';
-import '../../../../core/theme/nexus_spacing.dart';
-import '../../../../core/theme/nexus_type.dart';
-import '../../domain/home_shelf.dart';
+import '../theme/nexus_colors.dart';
+import '../theme/nexus_spacing.dart';
+import '../theme/nexus_type.dart';
 
-/// One cover on a shelf.
+/// One cover, wherever covers are shown.
 ///
 /// Every card is the same size whatever its title does. A two-line box is reserved even for a
 /// one-line title, because a shelf of cards that each end at a different height reads as a bug
 /// rather than as a layout.
 class PosterCard extends StatelessWidget {
-  const PosterCard({required this.poster, super.key});
+  const PosterCard({
+    required this.title,
+    required this.caption,
+    this.coverUrl,
+    this.width = defaultWidth,
+    super.key,
+  });
 
-  /// The design's card geometry, in points.
-  static const double width = 112;
-  static const double _coverHeight = 160;
+  /// What a carousel uses. A grid passes its own width so three fit the screen flush.
+  static const double defaultWidth = 112;
+
+  /// The design draws covers at 112 x 160, and every other width keeps that shape.
+  static const double _coverRatio = 160 / 112;
 
   /// Two lines of [NexusType.bodySm]: 15pt on a 1.5 ratio.
   static const double _titleHeight = 45;
 
-  final HomePoster poster;
+  /// One line of [NexusType.captionSm].
+  static const double _captionHeight = 17;
+
+  final String title;
+  final String caption;
+  final String? coverUrl;
+  final double width;
+
+  /// How tall a card of this width comes out, for a row that has to be sized before it builds.
+  static double heightFor(double width) =>
+      width * _coverRatio + NexusSpacing.xs + _titleHeight + NexusSpacing.xs + _captionHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -33,23 +50,28 @@ class PosterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _Cover(coverUrl: poster.coverUrl),
+          _Cover(coverUrl: coverUrl, width: width),
           const SizedBox(height: NexusSpacing.xs),
           SizedBox(
             height: _titleHeight,
+            width: width,
             child: Text(
-              poster.title,
+              title,
               style: NexusType.bodySm.copyWith(color: colours.headingText),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(height: NexusSpacing.xs),
-          Text(
-            poster.caption,
-            style: NexusType.captionSm.copyWith(color: colours.metaText),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          SizedBox(
+            height: _captionHeight,
+            width: width,
+            child: Text(
+              caption,
+              style: NexusType.captionSm.copyWith(color: colours.metaText),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),
@@ -58,8 +80,9 @@ class PosterCard extends StatelessWidget {
 }
 
 class _Cover extends StatelessWidget {
-  const _Cover({this.coverUrl});
+  const _Cover({required this.width, this.coverUrl});
 
+  final double width;
   final String? coverUrl;
 
   @override
@@ -68,8 +91,8 @@ class _Cover extends StatelessWidget {
     final radius = BorderRadius.circular(NexusRadius.md);
 
     return SizedBox(
-      width: PosterCard.width,
-      height: PosterCard._coverHeight,
+      width: width,
+      height: width * PosterCard._coverRatio,
       child: Stack(
         children: <Widget>[
           Positioned.fill(
