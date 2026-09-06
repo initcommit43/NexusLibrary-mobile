@@ -9,10 +9,15 @@ import 'package:nexus_library/src/core/domain/tracking_status.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
 import 'package:nexus_library/src/features/home/data/module_store.dart';
 import 'package:nexus_library/src/features/library/data/entries_api.dart';
+import 'package:nexus_library/src/features/library/data/view_mode_store.dart';
+import 'package:nexus_library/src/features/library/domain/library_view.dart';
 import 'package:nexus_library/src/features/library/domain/entry_update.dart';
 import 'package:nexus_library/src/features/library/domain/track_request.dart';
 import 'package:nexus_library/src/features/library/domain/tracked_item.dart';
 import 'package:nexus_library/src/features/library/presentation/library_screen.dart';
+import 'package:nexus_library/src/features/library/presentation/widgets/library_row.dart';
+
+import 'library_fakes.dart';
 
 TrackedItem _entry(
   int id, {
@@ -72,16 +77,23 @@ class _FakeModuleStore implements ModuleStore {
 }
 
 void main() {
+  late FakeViewModeStore views;
+
+  setUp(() => views = FakeViewModeStore());
+
   Future<void> pump(
     WidgetTester tester, {
     required List<TrackedItem> entries,
     String module = 'anime',
+    LibraryView? view,
   }) async {
+    views.stored = view;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           entriesApiProvider.overrideWithValue(_FakeEntriesApi(entries)),
           moduleStoreProvider.overrideWithValue(_FakeModuleStore(module)),
+          viewModeStoreProvider.overrideWithValue(views),
         ],
         child: MaterialApp(theme: NexusTheme.light(), home: const LibraryScreen()),
       ),
@@ -185,5 +197,71 @@ void main() {
       expect(find.text('Search your library'), findsNothing);
       expect(find.text('Frieren'), findsOneWidget);
     });
+  });
+
+  testWidgets('opens on the grid, with no rows drawn', (tester) async {
+    await pump(tester, entries: library);
+
+    expect(find.byType(LibraryRow), findsNothing);
+    expect(find.byIcon(CupertinoIcons.list_bullet), findsOneWidget);
+  });
+
+  testWidgets('the toggle switches the shelf to rows and remembers it', (tester) async {
+    await pump(tester, entries: library);
+
+    await tester.tap(find.byIcon(CupertinoIcons.list_bullet));
+    await tester.pumpAndSettle();
+
+    // Two anime on the shelf; the manga belongs to the other half of the module.
+    expect(find.byType(LibraryRow), findsNWidgets(2));
+    expect(views.stored, LibraryView.list);
+    // And the icon now offers the way back.
+    expect(find.byIcon(CupertinoIcons.square_grid_2x2), findsOneWidget);
+  });
+
+  testWidgets('opens straight into rows for a reader who left it there', (tester) async {
+    await pump(tester, entries: library, view: LibraryView.list);
+
+    expect(find.byType(LibraryRow), findsNWidgets(2));
+  });
+
+  testWidgets('a row carries the title and where the reader left off', (tester) async {
+    await pump(tester, entries: library, view: LibraryView.list);
+
+    final row = tester.widget<LibraryRow>(
+      find.ancestor(of: find.text('Frieren'), matching: find.byType(LibraryRow)),
+    );
+
+    expect(row.title, 'Frieren');
+    expect(row.caption, 'Ep 12 of 28');
+    expect(row.progress, closeTo(12 / 28, 0.001));
+  });
+
+  testWidgets('every row is the same height, whatever its title does', (tester) async {
+    await pump(tester, entries: library, view: LibraryView.list);
+
+    final heights = tester
+        .widgetList<LibraryRow>(find.byType(LibraryRow))
+        .map((_) => LibraryRow.height)
+        .toSet();
+    for (final size in tester.widgetList<SizedBox>(
+      find.descendant(of: find.byType(LibraryRow), matching: find.byType(SizedBox)),
+    )) {
+      if (size.height == LibraryRow.height) heights.add(size.height!);
+    }
+
+    expect(heights, <double>{LibraryRow.height});
+  });
+
+  testWidgets('a title with no known length still draws its track', (tester) async {
+    await pump(
+      tester,
+      entries: <TrackedItem>[_entry(9, title: 'Ongoing', progressMax: null)],
+      view: LibraryView.list,
+    );
+
+    final row = tester.widget<LibraryRow>(find.byType(LibraryRow));
+    expect(row.progress, isNull);
+    expect(find.byType(LibraryRow), findsOneWidget);
   });
 }
