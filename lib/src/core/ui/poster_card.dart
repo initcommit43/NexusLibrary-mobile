@@ -50,7 +50,11 @@ class PosterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _Cover(coverUrl: coverUrl, width: width),
+          PosterCover(
+            coverUrl: coverUrl,
+            width: width,
+            height: width * _coverRatio,
+          ),
           const SizedBox(height: NexusSpacing.xs),
           SizedBox(
             height: _titleHeight,
@@ -79,11 +83,23 @@ class PosterCard extends StatelessWidget {
   }
 }
 
-class _Cover extends StatelessWidget {
-  const _Cover({required this.width, this.coverUrl});
+/// The cover itself, at whatever size the caller needs it.
+///
+/// Shared with the library's list rows, which draw the same artwork at a different shape and
+/// without the status menu — a row has room to say the same thing in words.
+class PosterCover extends StatelessWidget {
+  const PosterCover({
+    required this.width,
+    required this.height,
+    this.coverUrl,
+    this.showStatusMenu = true,
+    super.key,
+  });
 
   final double width;
+  final double height;
   final String? coverUrl;
+  final bool showStatusMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +108,7 @@ class _Cover extends StatelessWidget {
 
     return SizedBox(
       width: width,
-      height: width * PosterCard._coverRatio,
+      height: height,
       child: Stack(
         children: <Widget>[
           Positioned.fill(
@@ -116,7 +132,7 @@ class _Cover extends StatelessWidget {
                     ),
             ),
           ),
-          const Positioned(top: 6, right: 6, child: _StatusMenu()),
+          if (showStatusMenu) const Positioned(top: 6, right: 6, child: _StatusMenu()),
         ],
       ),
     );

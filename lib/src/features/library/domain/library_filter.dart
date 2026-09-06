@@ -91,3 +91,15 @@ String progressLine(TrackedItem entry) {
   final max = entry.progressMax;
   return max == null ? '$noun $current' : '$noun $current of $max';
 }
+
+/// How far through a title the reader is, 0 to 1, or null when it has no known length.
+///
+/// A length is not always knowable: an ongoing series has no last episode yet, and some
+/// sources never carry one. The list draws the track regardless, so every row measures the
+/// same whether or not there is anything to fill it with.
+double? progressRatio(TrackedItem entry) {
+  final max = entry.progressMax;
+  if (max == null || max <= 0) return null;
+
+  return ((entry.progressCurrent ?? 0) / max).clamp(0.0, 1.0);
+}

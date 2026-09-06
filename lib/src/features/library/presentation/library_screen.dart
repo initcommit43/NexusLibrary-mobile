@@ -13,8 +13,12 @@ import '../../../core/ui/nexus_tab_bar.dart';
 import '../../../core/ui/poster_card.dart';
 import '../../home/application/current_module.dart';
 import '../../home/domain/nexus_module.dart';
+import '../../home/presentation/widgets/glass_button.dart';
 import '../application/library_controller.dart';
+import '../application/library_view_mode.dart';
 import '../domain/library_filter.dart';
+import '../domain/library_view.dart';
+import 'widgets/library_row.dart';
 
 /// Everything the reader is tracking in the module they are in.
 ///
@@ -79,6 +83,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final colours = NexusColors.of(context);
     final module = ref.watch(currentModuleProvider).value;
     final library = ref.watch(libraryProvider);
+    final view = ref.watch(libraryViewModeProvider).value ?? LibraryView.grid;
 
     if (module == null) {
       return Scaffold(
@@ -129,15 +134,31 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          // A tab destination, so no back control: the title carries it.
-                          Text(
-                            'Library',
-                            style: NexusType.displayXl.copyWith(
-                              color: colours.headingText,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -3,
-                              height: 1.3,
-                            ),
+                          // A tab destination, so no back control: the title carries it,
+                          // and the one control it needs sits opposite.
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  'Library',
+                                  style: NexusType.displayXl.copyWith(
+                                    color: colours.headingText,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -3,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              GlassButton(
+                                // The icon is the view it switches to, not the one on screen.
+                                icon: view == LibraryView.grid
+                                    ? CupertinoIcons.list_bullet
+                                    : CupertinoIcons.square_grid_2x2,
+                                onPressed: () => ref
+                                    .read(libraryViewModeProvider.notifier)
+                                    .choose(view.other),
+                              ),
+                            ],
                           ),
                           // Only a module holding more than one medium has a switch.
                           if (module.namesTypes) ...<Widget>[
@@ -198,6 +219,34 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       _query.text.isEmpty
                           ? 'Nothing on this shelf yet.'
                           : 'Nothing here matches that.',
+                    )
+                  else if (view == LibraryView.list)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NexusSpacing.screenMargin,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: held.length,
+                        separatorBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(
+                            left: LibraryRow.separatorInset,
+                          ),
+                          child: Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: colours.hairline,
+                          ),
+                        ),
+                        itemBuilder: (context, index) {
+                          final entry = held[index];
+                          return LibraryRow(
+                            title: entry.title,
+                            caption: progressLine(entry),
+                            coverUrl: entry.coverUrl,
+                            progress: progressRatio(entry),
+                          );
+                        },
+                      ),
                     )
                   else
                     SliverPadding(
