@@ -38,3 +38,14 @@ List<T> manyJson<T>(dynamic body, T Function(Map<String, dynamic> json) fromJson
   }
   return <T>[for (final row in body) oneJson(row, fromJson)];
 }
+
+/// The same, for an endpoint that answers with nothing when it has nothing to say.
+///
+/// An empty body is an ordinary answer there rather than a malformed one: a reader who has
+/// never chosen a banner has no banner, and that is not a failure to report.
+T? maybeJson<T>(dynamic body, T Function(Map<String, dynamic> json) fromJson) {
+  if (body == null || (body is String && body.trim().isEmpty)) {
+    return null;
+  }
+  return oneJson(body, fromJson);
+}

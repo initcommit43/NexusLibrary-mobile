@@ -14,6 +14,7 @@ import 'package:nexus_library/src/features/settings/data/export_sheet.dart';
 import 'package:nexus_library/src/features/settings/data/settings_api.dart';
 import 'package:nexus_library/src/features/settings/data/theme_store.dart';
 import 'package:nexus_library/src/features/settings/domain/module_preferences.dart';
+import 'package:nexus_library/src/features/settings/domain/profile_banner.dart';
 import 'package:nexus_library/src/features/settings/domain/profile_update.dart';
 import 'package:nexus_library/src/features/settings/domain/row_order.dart';
 
@@ -61,6 +62,9 @@ class FakeSettingsApi implements SettingsApi {
   /// Every password deletion was attempted with, refused or not.
   final List<String> deletionAttempts = <String>[];
 
+  /// The banner the web chose, or null for a reader who never chose one.
+  ProfileBanner? banner;
+
   @override
   Future<AuthUser> updateProfile(ProfileUpdate update) async {
     _refuseIfAsked();
@@ -86,6 +90,12 @@ class FakeSettingsApi implements SettingsApi {
   Future<void> deleteAccount(String password) async {
     deletionAttempts.add(password);
     _refuseIfAsked();
+  }
+
+  @override
+  Future<ProfileBanner?> profileBanner() async {
+    _refuseIfAsked();
+    return banner;
   }
 
   @override

@@ -7,14 +7,15 @@ import '../../auth/data/session_wire.dart';
 import '../../auth/domain/auth_session.dart';
 import '../../auth/domain/auth_user.dart';
 import '../domain/module_preferences.dart';
+import '../domain/profile_banner.dart';
 import '../domain/profile_update.dart';
 import '../domain/row_order.dart';
 
 part 'settings_api.g.dart';
 
-/// The `/settings` endpoints in the v1 scope: the account, the module switches and the
-/// favourite row order. The profile banner is left out; it is not among the settings this
-/// app offers.
+/// The `/settings` endpoints in the v1 scope: the account, the module switches, the favourite
+/// row order and the profile banner. The banner is read but never written — it is chosen on
+/// the web, against a library the phone shows a fraction of.
 ///
 /// Every route here reads the reader from the token and takes no id, so there is nothing in
 /// a request to tamper with.
@@ -63,6 +64,12 @@ class SettingsApi {
       data: <String, dynamic>{'password': password},
     ),
     (_) {},
+  );
+
+  /// Null for a reader who has never chosen one, which is what a bare profile head is.
+  Future<ProfileBanner?> profileBanner() => sendJson(
+    () => _dio.get<dynamic>('/settings/profile-banner'),
+    (body) => maybeJson(body, ProfileBanner.fromJson),
   );
 
   Future<ModulePreferences> modules() => sendJson(
