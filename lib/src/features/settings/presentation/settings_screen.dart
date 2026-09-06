@@ -1,9 +1,16 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart'
+    show
+        CupertinoActivityIndicator,
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        showCupertinoDialog;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/domain/media_type.dart';
+import '../../../core/network/api_failure.dart';
 import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_palette.dart';
 import '../../../core/theme/nexus_spacing.dart';
@@ -12,6 +19,7 @@ import '../../../core/ui/inset_card.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../home/domain/nexus_module.dart';
 import '../../home/presentation/widgets/glass_button.dart';
+import '../application/data_export.dart';
 import '../application/module_switches.dart';
 import '../application/theme_choice.dart';
 import 'widgets/delete_account_dialog.dart';
@@ -154,9 +162,7 @@ class _Account extends ConsumerWidget {
       label: 'Account',
       child: InsetCard(
         children: <Widget>[
-          // Reaches the endpoint but has nowhere to put what comes back: keeping a file
-          // needs a share sheet, and that is a dependency rather than a screen.
-          const _Row(label: 'Export your data', trailing: _Chevron()),
+          const _ExportRow(),
           _Row(
             label: 'Sign out',
             onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
@@ -172,6 +178,71 @@ class _Account extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Fetches the copy of everything held about the reader and passes it to the device's own
+/// sheet, which is the only place a phone has to put a file.
+///
+/// Stateful only to hold whether a request is in flight. The round trip is long enough that a
+/// row which looked untouched would simply be tapped again.
+class _ExportRow extends ConsumerStatefulWidget {
+  const _ExportRow();
+
+  @override
+  ConsumerState<_ExportRow> createState() => _ExportRowState();
+}
+
+class _ExportRowState extends ConsumerState<_ExportRow> {
+  bool _working = false;
+
+  Future<void> _export() async {
+    setState(() => _working = true);
+
+    String? failure;
+    try {
+      await ref.read(dataExportProvider.notifier).share(origin: _sheetOrigin());
+    } on ApiFailure catch (error) {
+      failure = error.message;
+    }
+
+    if (!mounted) return;
+    // The row stops working before the refusal is shown, not after it is dismissed: nothing
+    // is still in flight behind that alert.
+    setState(() => _working = false);
+    if (failure != null) await _sayItFailed(failure);
+  }
+
+  /// Where an iPad should point the popover: this row, in the window's own coordinates.
+  Rect? _sheetOrigin() {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  /// The server's own words. Nothing has left the device when this shows, so there is nothing
+  /// to undo and nothing to offer beyond trying again.
+  Future<void> _sayItFailed(String message) => showCupertinoDialog<void>(
+    context: context,
+    builder: (context) => CupertinoAlertDialog(
+      title: const Text('Could not export your data'),
+      content: Padding(padding: const EdgeInsets.only(top: 8), child: Text(message)),
+      actions: <Widget>[
+        CupertinoDialogAction(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => _Row(
+    label: 'Export your data',
+    onPressed: _working ? null : _export,
+    // Drawn at the chevron's own size, so the row does not resize under the thumb.
+    trailing: _working ? const CupertinoActivityIndicator(radius: 7) : const _Chevron(),
+  );
 }
 
 class _Appearance extends ConsumerWidget {

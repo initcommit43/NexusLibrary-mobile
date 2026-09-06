@@ -1,10 +1,16 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' show Rect;
+
 import 'package:flutter/material.dart' show ThemeMode;
+import 'package:share_plus/share_plus.dart' show ShareResultStatus;
 
 import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_session.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
+import 'package:nexus_library/src/features/settings/data/export_sheet.dart';
 import 'package:nexus_library/src/features/settings/data/settings_api.dart';
 import 'package:nexus_library/src/features/settings/data/theme_store.dart';
 import 'package:nexus_library/src/features/settings/domain/module_preferences.dart';
@@ -41,6 +47,10 @@ class FakeSettingsApi implements SettingsApi {
   ModulePreferences modulePreferences;
   RowOrder rows;
 
+  /// What the export endpoint answers with. The default is the smallest document that still
+  /// carries the stamp the file is named after.
+  Map<String, dynamic> exportPayload = <String, dynamic>{'exportedAt': '2026-09-03'};
+
   /// Thrown by every call while it is set, standing in for a server that refused.
   ApiFailure? refuseWith;
 
@@ -69,7 +79,7 @@ class FakeSettingsApi implements SettingsApi {
   @override
   Future<Map<String, dynamic>> exportAccount() async {
     _refuseIfAsked();
-    return <String, dynamic>{'exportedAt': '2026-09-03'};
+    return exportPayload;
   }
 
   @override
@@ -152,4 +162,31 @@ class FakeThemeStore implements ThemeStore {
     }
     stored = mode == ThemeMode.system ? null : mode;
   }
+}
+
+/// The platform share sheet, which cannot be driven from a test: this records what it was
+/// handed instead.
+class FakeExportSheet implements ExportSheet {
+  final List<String> fileNames = <String>[];
+  final List<Uint8List> offered = <Uint8List>[];
+
+  Rect? origin;
+  ShareResultStatus answerWith = ShareResultStatus.success;
+
+  @override
+  Future<ShareResultStatus> offer({
+    required String fileName,
+    required Uint8List bytes,
+    Rect? origin,
+  }) async {
+    fileNames.add(fileName);
+    offered.add(bytes);
+    this.origin = origin;
+    return answerWith;
+  }
+
+  /// The file as it would land on disk.
+  String get text => utf8.decode(offered.last);
+
+  Map<String, dynamic> get document => jsonDecode(text) as Map<String, dynamic>;
 }

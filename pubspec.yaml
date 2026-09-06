@@ -32,6 +32,11 @@ dependencies:
   # cannot be told by the server it is talking to.
   package_info_plus: 10.2.1
 
+  # The platform's own share sheet, which is where an exported copy of someone's data goes:
+  # a phone has no downloads folder to drop a file into. Chosen for being the one maintained
+  # option — anything abandoned here would be a permission-model break we could not patch.
+  share_plus: 13.3.0
+
   # Local preferences that are not secrets, such as the theme choice. NSUserDefaults on iOS;
   # the keychain stays reserved for the refresh token.
   shared_preferences: 2.5.5
