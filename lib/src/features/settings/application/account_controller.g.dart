@@ -13,6 +13,11 @@ part of 'account_controller.dart';
 /// Holds no state: the account itself lives in the auth controller, which is the only thing
 /// that may say who is signed in. Failures are thrown rather than stored, because the screen
 /// that started one is the only thing that knows where to say so.
+///
+/// Every method here takes hold of the auth controller *before* it calls the server. Nothing
+/// watches this provider — a dialog reads it once and lets go — so it is disposed while the
+/// request is still in flight, and reaching for `ref` after the await would throw at the worst
+/// possible moment: the account already gone, the session still on the device.
 
 @ProviderFor(AccountController)
 final accountControllerProvider = AccountControllerProvider._();
@@ -22,6 +27,11 @@ final accountControllerProvider = AccountControllerProvider._();
 /// Holds no state: the account itself lives in the auth controller, which is the only thing
 /// that may say who is signed in. Failures are thrown rather than stored, because the screen
 /// that started one is the only thing that knows where to say so.
+///
+/// Every method here takes hold of the auth controller *before* it calls the server. Nothing
+/// watches this provider — a dialog reads it once and lets go — so it is disposed while the
+/// request is still in flight, and reaching for `ref` after the await would throw at the worst
+/// possible moment: the account already gone, the session still on the device.
 final class AccountControllerProvider
     extends $NotifierProvider<AccountController, void> {
   /// What the reader can do to their own account.
@@ -29,6 +39,11 @@ final class AccountControllerProvider
   /// Holds no state: the account itself lives in the auth controller, which is the only thing
   /// that may say who is signed in. Failures are thrown rather than stored, because the screen
   /// that started one is the only thing that knows where to say so.
+  ///
+  /// Every method here takes hold of the auth controller *before* it calls the server. Nothing
+  /// watches this provider — a dialog reads it once and lets go — so it is disposed while the
+  /// request is still in flight, and reaching for `ref` after the await would throw at the worst
+  /// possible moment: the account already gone, the session still on the device.
   AccountControllerProvider._()
     : super(
         from: null,
@@ -56,13 +71,18 @@ final class AccountControllerProvider
   }
 }
 
-String _$accountControllerHash() => r'4118637902378b1dac2e9f1b62f14299b57250d0';
+String _$accountControllerHash() => r'497b81e579ed3594cca5fda363b2b66d9f64d0fa';
 
 /// What the reader can do to their own account.
 ///
 /// Holds no state: the account itself lives in the auth controller, which is the only thing
 /// that may say who is signed in. Failures are thrown rather than stored, because the screen
 /// that started one is the only thing that knows where to say so.
+///
+/// Every method here takes hold of the auth controller *before* it calls the server. Nothing
+/// watches this provider — a dialog reads it once and lets go — so it is disposed while the
+/// request is still in flight, and reaching for `ref` after the await would throw at the worst
+/// possible moment: the account already gone, the session still on the device.
 
 abstract class _$AccountController extends $Notifier<void> {
   void build();
