@@ -2,97 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
-import 'package:nexus_library/src/features/auth/domain/auth_session.dart';
-import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/settings/application/account_controller.dart';
 import 'package:nexus_library/src/features/settings/data/settings_api.dart';
-import 'package:nexus_library/src/features/settings/domain/module_preferences.dart';
 import 'package:nexus_library/src/features/settings/domain/profile_update.dart';
-import 'package:nexus_library/src/features/settings/domain/row_order.dart';
 
-const AuthUser _reader = AuthUser(id: 1, email: 'reader@example.com', username: 'reader');
-const AuthUser _renamed = AuthUser(id: 1, email: 'reader@example.com', username: 'newname');
-
-const AuthSession _rotated = AuthSession(
-  accessToken: 'access-2',
-  refreshToken: 'refresh-2',
-  user: _reader,
-);
-
-class _FakeSettingsApi implements SettingsApi {
-  ApiFailure? refuseWith;
-
-  @override
-  Future<AuthUser> updateProfile(ProfileUpdate update) async {
-    _refuseIfAsked();
-    return _renamed;
-  }
-
-  @override
-  Future<AuthSession> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) async {
-    _refuseIfAsked();
-    return _rotated;
-  }
-
-  @override
-  Future<Map<String, dynamic>> exportAccount() async =>
-      <String, dynamic>{'exportedAt': '2026-09-03'};
-
-  @override
-  Future<void> deleteAccount(String password) async => _refuseIfAsked();
-
-  @override
-  Future<ModulePreferences> modules() async => const ModulePreferences();
-
-  @override
-  Future<ModulePreferences> replaceModules(ModulePreferences preferences) async =>
-      preferences;
-
-  @override
-  Future<RowOrder> favouriteRows() async => const RowOrder();
-
-  @override
-  Future<RowOrder> replaceFavouriteRows(RowOrder rows) async => rows;
-
-  void _refuseIfAsked() {
-    final refusal = refuseWith;
-    if (refusal != null) {
-      throw refusal;
-    }
-  }
-}
-
-/// Records what the account controller asks of the session, which is the whole point of
-/// routing these through the auth controller rather than writing tokens from settings.
-class _SpyAuthController extends AuthController {
-  AuthSession? adopted;
-  AuthUser? recorded;
-  int sessionsForgotten = 0;
-
-  @override
-  Future<AuthUser?> build() async => _reader;
-
-  @override
-  Future<void> adoptSession(AuthSession session) async => adopted = session;
-
-  @override
-  void adoptUser(AuthUser user) => recorded = user;
-
-  @override
-  Future<void> handleSessionLost() async => sessionsForgotten++;
-}
+import 'settings_fakes.dart';
 
 void main() {
-  late _FakeSettingsApi api;
-  late _SpyAuthController auth;
+  late FakeSettingsApi api;
+  late SpyAuthController auth;
   late ProviderContainer container;
 
   setUp(() {
-    api = _FakeSettingsApi();
-    auth = _SpyAuthController();
+    api = FakeSettingsApi();
+    auth = SpyAuthController();
     container = ProviderContainer(
       overrides: [
         settingsApiProvider.overrideWithValue(api),
@@ -107,7 +30,7 @@ void main() {
         .read(accountControllerProvider.notifier)
         .updateProfile(const ProfileUpdate(username: 'newname'));
 
-    expect(auth.recorded, _renamed);
+    expect(auth.recorded, renamedReader);
   });
 
   test('keeps the session a password change issues in its place', () async {
