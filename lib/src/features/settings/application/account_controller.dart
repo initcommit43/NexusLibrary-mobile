@@ -11,14 +11,20 @@ part 'account_controller.g.dart';
 /// Holds no state: the account itself lives in the auth controller, which is the only thing
 /// that may say who is signed in. Failures are thrown rather than stored, because the screen
 /// that started one is the only thing that knows where to say so.
+///
+/// Every method here takes hold of the auth controller *before* it calls the server. Nothing
+/// watches this provider — a dialog reads it once and lets go — so it is disposed while the
+/// request is still in flight, and reaching for `ref` after the await would throw at the worst
+/// possible moment: the account already gone, the session still on the device.
 @riverpod
 class AccountController extends _$AccountController {
   @override
   void build() {}
 
   Future<void> updateProfile(ProfileUpdate update) async {
+    final auth = ref.read(authControllerProvider.notifier);
     final updated = await ref.read(settingsApiProvider).updateProfile(update);
-    ref.read(authControllerProvider.notifier).adoptUser(updated);
+    auth.adoptUser(updated);
   }
 
   /// The replacement session is adopted before this returns. Every other session the old
@@ -27,10 +33,11 @@ class AccountController extends _$AccountController {
     required String currentPassword,
     required String newPassword,
   }) async {
+    final auth = ref.read(authControllerProvider.notifier);
     final session = await ref
         .read(settingsApiProvider)
         .changePassword(currentPassword: currentPassword, newPassword: newPassword);
-    await ref.read(authControllerProvider.notifier).adoptSession(session);
+    await auth.adoptSession(session);
   }
 
   /// Everything the deployment holds about this reader, for them to keep.
@@ -40,7 +47,8 @@ class AccountController extends _$AccountController {
   /// v1 rather than later. The local session is dropped once the account is gone; there is
   /// nothing left to sign out of.
   Future<void> deleteAccount(String password) async {
+    final auth = ref.read(authControllerProvider.notifier);
     await ref.read(settingsApiProvider).deleteAccount(password);
-    await ref.read(authControllerProvider.notifier).handleSessionLost();
+    await auth.handleSessionLost();
   }
 }
