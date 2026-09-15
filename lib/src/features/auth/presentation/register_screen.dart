@@ -22,6 +22,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final TextEditingController _username = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _confirm = TextEditingController();
+  DateTime? _dateOfBirth;
 
   /// Set when the two passwords disagree. Checked here rather than at the server because it
   /// is a typo in one box, not a question about the account.
@@ -37,8 +38,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _submit() {
+    // No age check here: the server decides who is old enough, and a refusal comes back as a
+    // field error like any other.
+    final dateOfBirth = _dateOfBirth;
     if (_email.text.trim().isEmpty ||
         _username.text.trim().isEmpty ||
+        dateOfBirth == null ||
         _password.text.isEmpty ||
         _confirm.text.isEmpty) {
       return;
@@ -52,6 +57,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       email: _email.text.trim(),
       username: _username.text.trim(),
       password: _password.text,
+      dateOfBirth: dateOfBirth,
     );
   }
 
@@ -81,6 +87,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 controller: _username,
                 hint: 'Username',
                 autofillHints: const <String>[AutofillHints.newUsername],
+              ),
+              AuthDateField(
+                label: 'Date of birth',
+                value: _dateOfBirth,
+                onChanged: (date) => setState(() => _dateOfBirth = date),
               ),
               AuthField(
                 controller: _password,

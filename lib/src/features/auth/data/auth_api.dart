@@ -26,6 +26,7 @@ class AuthApi {
     required String email,
     required String username,
     required String password,
+    required DateTime dateOfBirth,
   }) {
     return _openSession(
       '/auth/register',
@@ -33,6 +34,7 @@ class AuthApi {
         'email': email,
         'username': username,
         'password': password,
+        'dateOfBirth': _calendarDate(dateOfBirth),
       }),
     );
   }
@@ -87,4 +89,13 @@ class AuthApi {
       throw ApiFailure.from(error);
     }
   }
+}
+
+/// The server reads a `LocalDate`. Built by hand rather than cut from [DateTime.toIso8601String]
+/// so no time or zone rides along to move a birthday across midnight.
+String _calendarDate(DateTime date) {
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
 }

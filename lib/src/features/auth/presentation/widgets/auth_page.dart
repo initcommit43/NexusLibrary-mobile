@@ -1,4 +1,5 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart'
+    show CupertinoDatePicker, CupertinoDatePickerMode, CupertinoIcons, showCupertinoModalPopup;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/nexus_colors.dart';
@@ -98,6 +99,13 @@ class AuthPage extends StatelessWidget {
   }
 }
 
+/// Shared by [AuthField] and [AuthDateField], so a row with no text field in it still sits at
+/// the height of the ones that have one.
+const EdgeInsets _fieldPadding = EdgeInsets.symmetric(
+  horizontal: NexusSpacing.md,
+  vertical: NexusSpacing.md,
+);
+
 /// One field in an [InsetCard]. Borderless: the card and its separators draw the structure,
 /// so a border of its own would be a second box around the same thing.
 class AuthField extends StatefulWidget {
@@ -148,10 +156,7 @@ class _AuthFieldState extends State<AuthField> {
         hintText: widget.hint,
         hintStyle: NexusType.bodyMd.copyWith(color: colours.metaText),
         border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: NexusSpacing.md,
-          vertical: NexusSpacing.md,
-        ),
+        contentPadding: _fieldPadding,
         suffixIcon: widget.obscure
             ? GestureDetector(
                 onTap: () => setState(() => _hidden = !_hidden),
@@ -173,6 +178,134 @@ class _AuthFieldState extends State<AuthField> {
     );
   }
 }
+
+/// A date in an [InsetCard], drawn as iOS draws its collapsed date picker: the label on the
+/// left and, once a date is chosen, that date in a pill on the right.
+///
+/// Empty until something is picked rather than opening on a default. A prefilled date is one a
+/// person can submit without ever looking at it, which is the wrong way for an age check to go.
+class AuthDateField extends StatelessWidget {
+  const AuthDateField({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  /// The earliest birth date the server accepts. The wheel stops there rather than offering
+  /// years that would only come back refused.
+  static final DateTime _earliest = DateTime(1900);
+
+  final String label;
+  final DateTime? value;
+  final ValueChanged<DateTime> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    // Dropped first, or the field that had it takes the focus back as the sheet closes and the
+    // keyboard comes up over the date that was just picked.
+    FocusScope.of(context).unfocus();
+    final colours = NexusColors.of(context);
+    final now = DateTime.now();
+    // Midnight rather than now: the picker asserts its initial date is not past its maximum,
+    // and a wheel with no time column has nowhere to show the difference.
+    final today = DateTime(now.year, now.month, now.day);
+
+    await showCupertinoModalPopup<void>(
+      context: context,
+      builder: (context) => Container(
+        height: 216,
+        color: colours.cardSurface,
+        child: SafeArea(
+          top: false,
+          child: CupertinoDatePicker(
+            mode: CupertinoDatePickerMode.date,
+            initialDateTime: value ?? today,
+            minimumDate: _earliest,
+            maximumDate: today,
+            onDateTimeChanged: onChanged,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = NexusColors.of(context);
+    final picked = value;
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          onTap: () => _pick(context),
+          behavior: HitTestBehavior.opaque,
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Padding(
+                  padding: _fieldPadding,
+                  child: Text(
+                    label,
+                    style: NexusType.bodyMd.copyWith(
+                      color: picked == null ? colours.metaText : colours.headingText,
+                    ),
+                  ),
+                ),
+              ),
+              if (picked != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: NexusSpacing.md),
+                  child: _DatePill(date: picked),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DatePill extends StatelessWidget {
+  const _DatePill({required this.date});
+
+  /// Apple's `tertiarySystemFill`, which is what iOS fills this pill with. The design system
+  /// has no token for it.
+  static const Color _fill = Color.fromRGBO(118, 118, 128, 0.12);
+
+  static const double _height = 34;
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = NexusColors.of(context);
+
+    return Container(
+      height: _height,
+      padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.sm),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: _fill,
+        borderRadius: BorderRadius.circular(NexusRadius.full),
+      ),
+      child: Text(
+        _shortDate(date),
+        style: NexusType.bodyMd.copyWith(color: colours.headingText),
+      ),
+    );
+  }
+}
+
+const List<String> _monthAbbreviations = <String>[
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "Sep 14, 2000", as the iOS picker writes it in English. By hand, since the app carries no
+/// date-formatting package and this is the one place it needs this shape.
+String _shortDate(DateTime date) =>
+    '${_monthAbbreviations[date.month - 1]} ${date.day}, ${date.year}';
 
 /// A link under the form, or at the foot of the screen.
 ///

@@ -157,6 +157,26 @@ void main() {
   });
 
   group('register', () {
+    test('sends the date of birth as a zero-padded calendar date', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'accessToken': 'access',
+          'refreshToken': 'refresh',
+          'user': _user,
+        }),
+      );
+
+      await built.api.register(
+        email: 'reader@example.com',
+        username: 'reader',
+        password: 'correct-horse-battery',
+        dateOfBirth: DateTime(2000, 9, 4, 23, 30),
+      );
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(sent['dateOfBirth'], '2000-09-04');
+    });
+
     test('surfaces per-field errors so a form can point at them', () async {
       final built = _build(
         (_) => _json(<String, dynamic>{
@@ -170,6 +190,7 @@ void main() {
           email: 'reader@example.com',
           username: 'reader',
           password: 'correct-horse-battery',
+          dateOfBirth: DateTime(2000, 9, 4),
         ),
         throwsA(
           isA<ServerFailure>().having(

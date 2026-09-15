@@ -143,6 +143,20 @@ void main() {
     expect(await tokens.read(), 'refresh-2');
   });
 
+  test('registering stores the refresh token', () async {
+    await container.read(authControllerProvider.future);
+
+    await container.read(authControllerProvider.notifier).register(
+      email: 'reader@example.com',
+      username: 'reader',
+      password: 'correct-horse',
+      dateOfBirth: DateTime(2000, 9, 14),
+    );
+
+    expect(container.read(authControllerProvider).value?.username, 'reader');
+    expect(await tokens.read(), 'refresh-2');
+  });
+
   test('signing out empties the keychain and the state', () async {
     await tokens.write('refresh-1');
     await container.read(authControllerProvider.future);

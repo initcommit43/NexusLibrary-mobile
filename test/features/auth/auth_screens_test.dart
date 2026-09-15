@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker, CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,11 +8,12 @@ import 'package:nexus_library/src/features/auth/application/auth_controller.dart
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
+import 'package:nexus_library/src/features/auth/presentation/widgets/auth_page.dart';
 
 /// Records what a screen asked for without going near the network.
 class _FakeAuthController extends AuthController {
   final List<Map<String, String>> signIns = <Map<String, String>>[];
-  final List<Map<String, String>> registrations = <Map<String, String>>[];
+  final List<Map<String, Object>> registrations = <Map<String, Object>>[];
 
   @override
   Future<AuthUser?> build() async => null;
@@ -27,11 +28,13 @@ class _FakeAuthController extends AuthController {
     required String email,
     required String username,
     required String password,
+    required DateTime dateOfBirth,
   }) async {
-    registrations.add(<String, String>{
+    registrations.add(<String, Object>{
       'email': email,
       'username': username,
       'password': password,
+      'dateOfBirth': dateOfBirth,
     });
   }
 
@@ -49,6 +52,23 @@ void main() {
         child: MaterialApp(theme: NexusTheme.light(), home: screen),
       ),
     );
+    await tester.pump();
+  }
+
+  /// Opens the wheel and turns it to [date]. The picker's own callback stands in for the scroll,
+  /// which is the one part of this that belongs to Flutter rather than to the screen.
+  Future<void> pickDate(WidgetTester tester, DateTime date) async {
+    await tester.tap(find.text('Date of birth'));
+    await tester.pumpAndSettle();
+    tester.widget<CupertinoDatePicker>(find.byType(CupertinoDatePicker)).onDateTimeChanged(date);
+    // Dismissed the only way the sheet offers: a tap on the page above it.
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> submitRegistration(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Create account'));
+    await tester.tap(find.text('Create account'));
     await tester.pump();
   }
 
@@ -141,10 +161,11 @@ void main() {
   });
 
   group('register', () {
-    testWidgets('asks for a username and the password twice', (tester) async {
+    testWidgets('asks for a username, a date of birth and the password twice', (tester) async {
       await pump(tester, const RegisterScreen());
 
       expect(find.byType(TextField), findsNWidgets(4));
+      expect(find.text('Date of birth'), findsOneWidget);
       // Both password boxes can be looked at; a typo in either costs an account.
       expect(find.byIcon(CupertinoIcons.eye), findsNWidgets(2));
       expect(find.text('Username'), findsOneWidget);
@@ -158,17 +179,54 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'reader@example.com');
       await tester.enterText(fields.at(1), 'reader');
+      await pickDate(tester, DateTime(2000, 9, 14));
       await tester.enterText(fields.at(2), 'hunter2');
       await tester.enterText(fields.at(3), 'hunter2');
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
+      await submitRegistration(tester);
 
       // The confirmation is a check on the typing, not a field the server is told about.
-      expect(auth.registrations.single, <String, String>{
+      expect(auth.registrations.single, <String, Object>{
         'email': 'reader@example.com',
         'username': 'reader',
         'password': 'hunter2',
+        'dateOfBirth': DateTime(2000, 9, 14),
       });
+    });
+
+    testWidgets('leaves the date empty until one is picked', (tester) async {
+      await pump(tester, const RegisterScreen());
+
+      // No pill and no default: a prefilled date could be sent without ever being looked at.
+      expect(find.textContaining(RegExp(r'\d{4}$')), findsNothing);
+
+      await pickDate(tester, DateTime(2000, 9, 4));
+
+      expect(find.text('Date of birth'), findsOneWidget);
+      expect(find.text('Sep 4, 2000'), findsOneWidget);
+    });
+
+    testWidgets('will not submit without a date of birth', (tester) async {
+      await pump(tester, const RegisterScreen());
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'reader@example.com');
+      await tester.enterText(fields.at(1), 'reader');
+      await tester.enterText(fields.at(2), 'hunter2');
+      await tester.enterText(fields.at(3), 'hunter2');
+      await submitRegistration(tester);
+
+      expect(auth.registrations, isEmpty);
+    });
+
+    testWidgets('keeps the date row the height of the fields around it', (tester) async {
+      await pump(tester, const RegisterScreen());
+
+      final fieldHeight = tester.getSize(find.byType(TextField).first).height;
+      expect(tester.getSize(find.byType(AuthDateField)).height, fieldHeight);
+
+      await pickDate(tester, DateTime(2000, 9, 14));
+
+      expect(tester.getSize(find.byType(AuthDateField)).height, fieldHeight);
     });
 
     testWidgets('will not send two passwords that disagree', (tester) async {
@@ -177,10 +235,10 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'reader@example.com');
       await tester.enterText(fields.at(1), 'reader');
+      await pickDate(tester, DateTime(2000, 9, 14));
       await tester.enterText(fields.at(2), 'hunter2');
       await tester.enterText(fields.at(3), 'hunter3');
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
+      await submitRegistration(tester);
 
       expect(auth.registrations, isEmpty);
       expect(find.text('Those passwords do not match.'), findsOneWidget);
@@ -192,14 +250,13 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'reader@example.com');
       await tester.enterText(fields.at(1), 'reader');
+      await pickDate(tester, DateTime(2000, 9, 14));
       await tester.enterText(fields.at(2), 'hunter2');
       await tester.enterText(fields.at(3), 'hunter3');
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
+      await submitRegistration(tester);
 
       await tester.enterText(fields.at(3), 'hunter2');
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
+      await submitRegistration(tester);
 
       expect(find.text('Those passwords do not match.'), findsNothing);
       expect(auth.registrations, hasLength(1));
@@ -209,8 +266,7 @@ void main() {
       await pump(tester, const RegisterScreen());
 
       await tester.enterText(find.byType(TextField).at(0), 'reader@example.com');
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
+      await submitRegistration(tester);
 
       expect(auth.registrations, isEmpty);
     });

@@ -56,13 +56,17 @@ class AuthController extends _$AuthController {
     required String email,
     required String username,
     required String password,
+    required DateTime dateOfBirth,
   }) async {
     state = const AsyncLoading<AuthUser?>();
     state = await AsyncValue.guard(
       () async => _adopt(
-        await ref
-            .read(authApiProvider)
-            .register(email: email, username: username, password: password),
+        await ref.read(authApiProvider).register(
+          email: email,
+          username: username,
+          password: password,
+          dateOfBirth: dateOfBirth,
+        ),
       ),
     );
   }
