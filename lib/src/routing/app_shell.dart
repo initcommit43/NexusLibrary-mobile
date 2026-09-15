@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/ui/nexus_tab_bar.dart';
 
-/// The three destinations, and the bar that floats over them.
+/// The four destinations, and the bar that floats over them.
 ///
 /// An indexed stack rather than a rebuild per tab: each destination keeps its own scroll
 /// position and its own history, so coming back to the library lands where it was left rather
@@ -15,6 +15,7 @@ class AppShell extends StatelessWidget {
   static const List<NexusTab> tabs = <NexusTab>[
     NexusTab(icon: CupertinoIcons.house_fill, label: 'Home'),
     NexusTab(icon: CupertinoIcons.book_fill, label: 'Library'),
+    NexusTab(icon: CupertinoIcons.compass_fill, label: 'Browse'),
     NexusTab(icon: CupertinoIcons.person_fill, label: 'Profile'),
   ];
 

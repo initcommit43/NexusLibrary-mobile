@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/auth/application/auth_controller.dart';
 import '../features/activity/presentation/activity_screen.dart';
+import '../features/browse/presentation/browse_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -104,6 +105,15 @@ GoRouter appRouter(Ref ref) {
                 path: AppRoute.library.path,
                 name: AppRoute.library.name,
                 builder: (context, state) => const LibraryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoute.browse.path,
+                name: AppRoute.browse.name,
+                builder: (context, state) => const BrowseScreen(),
               ),
             ],
           ),

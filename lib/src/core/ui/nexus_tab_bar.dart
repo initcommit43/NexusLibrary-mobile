@@ -16,7 +16,7 @@ class NexusTab {
   final String label;
 }
 
-/// The floating bar the app's three destinations live on.
+/// The floating bar the app's four destinations live on.
 ///
 /// Two shapes rather than one: the destinations share a capsule, and search sits apart in a
 /// circle of its own. Search is not a place in the app the way the others are — it is

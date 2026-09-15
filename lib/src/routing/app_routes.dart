@@ -19,6 +19,9 @@ enum AppRoute {
   /// Everything the reader is tracking in the module they are in.
   library('/library'),
 
+  /// The catalog to wander through: the counterpart to searching it.
+  browse('/browse'),
+
   /// Who the reader is, and the way into settings.
   profile('/profile'),
 

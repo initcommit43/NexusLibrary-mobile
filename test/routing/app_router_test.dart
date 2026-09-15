@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/app.dart';
+import 'package:nexus_library/src/core/ui/nexus_tab_bar.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
+import 'package:nexus_library/src/features/browse/presentation/browse_screen.dart';
 import 'package:nexus_library/src/features/home/presentation/home_screen.dart';
+import 'package:nexus_library/src/features/profile/presentation/profile_screen.dart';
 import 'package:nexus_library/src/routing/splash_screen.dart';
 import 'package:nexus_library/src/routing/app_router.dart';
 import 'package:nexus_library/src/routing/app_routes.dart';
@@ -115,5 +118,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
+  group('the tab bar', () {
+    /// Looked for inside the bar only: a destination titles itself with its tab's word, so the
+    /// text alone stops being unique once that tab has been opened.
+    Future<void> tap(WidgetTester tester, String label) async {
+      await tester.tap(
+        find.descendant(of: find.byType(NexusTabBar), matching: find.text(label)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('holds home, library, browse and profile in that order', (tester) async {
+      await launch(tester);
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      final bar = tester.widget<NexusTabBar>(find.byType(NexusTabBar));
+
+      expect(
+        bar.tabs.map((tab) => tab.label),
+        <String>['Home', 'Library', 'Browse', 'Profile'],
+      );
+    });
+
+    testWidgets('opens browse from its tab', (tester) async {
+      await launch(tester);
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      await tap(tester, 'Browse');
+
+      expect(find.byType(BrowseScreen), findsOneWidget);
+      expect(tester.widget<NexusTabBar>(find.byType(NexusTabBar)).current, 2);
+    });
+
+    testWidgets('still reaches profile from the last tab', (tester) async {
+      await launch(tester);
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      await tap(tester, 'Profile');
+
+      expect(find.byType(ProfileScreen), findsOneWidget);
+      expect(tester.widget<NexusTabBar>(find.byType(NexusTabBar)).current, 3);
+    });
   });
 }
