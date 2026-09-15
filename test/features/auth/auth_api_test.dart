@@ -62,10 +62,26 @@ void main() {
         }),
       );
 
-      await built.api.login(email: 'reader@example.com', password: 'correct-horse');
+      await built.api.login(login: 'reader@example.com', password: 'correct-horse');
 
       final sent = built.adapter.received.single.data as Map<String, dynamic>;
       expect(sent['client'], 'NATIVE');
+    });
+
+    test('sends the username or address as login, not as email', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'accessToken': 'access',
+          'refreshToken': 'refresh',
+          'user': _user,
+        }),
+      );
+
+      await built.api.login(login: 'reader', password: 'correct-horse');
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(sent['login'], 'reader');
+      expect(sent.containsKey('email'), isFalse);
     });
 
     test('returns both tokens and the user', () async {
@@ -78,7 +94,7 @@ void main() {
       );
 
       final session = await built.api.login(
-        email: 'reader@example.com',
+        login: 'reader@example.com',
         password: 'correct-horse',
       );
 
@@ -93,7 +109,7 @@ void main() {
       );
 
       await expectLater(
-        built.api.login(email: 'reader@example.com', password: 'correct-horse'),
+        built.api.login(login: 'reader@example.com', password: 'correct-horse'),
         throwsA(
           isA<MalformedResponseFailure>().having(
             (e) => e.message,
@@ -110,7 +126,7 @@ void main() {
       );
 
       await expectLater(
-        built.api.login(email: 'reader@example.com', password: 'wrong'),
+        built.api.login(login: 'reader@example.com', password: 'wrong'),
         throwsA(
           isA<ServerFailure>()
               .having((e) => e.message, 'message', 'Email or password is incorrect.')
@@ -128,7 +144,7 @@ void main() {
       );
 
       await expectLater(
-        built.api.login(email: 'reader@example.com', password: 'correct-horse'),
+        built.api.login(login: 'reader@example.com', password: 'correct-horse'),
         throwsA(
           isA<NetworkFailure>().having(
             (e) => e.message,

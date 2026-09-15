@@ -18,8 +18,8 @@ class _FakeAuthController extends AuthController {
   Future<AuthUser?> build() async => null;
 
   @override
-  Future<void> signIn({required String email, required String password}) async {
-    signIns.add(<String, String>{'email': email, 'password': password});
+  Future<void> signIn({required String login, required String password}) async {
+    signIns.add(<String, String>{'login': login, 'password': password});
   }
 
   @override
@@ -53,17 +53,17 @@ void main() {
   }
 
   group('sign in', () {
-    testWidgets('asks for an address and a password', (tester) async {
+    testWidgets('asks for a username or email and a password', (tester) async {
       await pump(tester, const SignInScreen());
 
-      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Username or email'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
       expect(find.text('Forgot password?'), findsOneWidget);
     });
 
-    testWidgets('sends what was typed, with the address trimmed', (tester) async {
+    testWidgets('sends what was typed, with the login trimmed', (tester) async {
       await pump(tester, const SignInScreen());
 
       await tester.enterText(find.byType(TextField).first, '  reader@example.com ');
@@ -72,7 +72,7 @@ void main() {
       await tester.pump();
 
       expect(auth.signIns, <Map<String, String>>[
-        <String, String>{'email': 'reader@example.com', 'password': 'hunter2'},
+        <String, String>{'login': 'reader@example.com', 'password': 'hunter2'},
       ]);
     });
 
@@ -131,11 +131,11 @@ void main() {
       auth.fail(const ServerFailure(
         'Validation failed.',
         status: 400,
-        fieldErrors: <String, String>{'email': 'Not an address.'},
+        fieldErrors: <String, String>{'login': 'Must not be blank.'},
       ));
       await tester.pump();
 
-      expect(find.text('Not an address.'), findsOneWidget);
+      expect(find.text('Must not be blank.'), findsOneWidget);
       expect(find.text('Validation failed.'), findsNothing);
     });
   });

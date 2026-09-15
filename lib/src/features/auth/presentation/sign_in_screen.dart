@@ -19,23 +19,23 @@ class SignInScreen extends ConsumerStatefulWidget {
 }
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
-  final TextEditingController _email = TextEditingController();
+  final TextEditingController _login = TextEditingController();
   final TextEditingController _password = TextEditingController();
 
   @override
   void dispose() {
-    _email.dispose();
+    _login.dispose();
     _password.dispose();
     super.dispose();
   }
 
   void _submit() {
-    // Nothing is validated here beyond emptiness. The server is the authority on whether an
-    // address and a password go together, and a second opinion on the client would only be
-    // another thing to keep in step with it.
-    if (_email.text.trim().isEmpty || _password.text.isEmpty) return;
+    // Nothing is validated here beyond emptiness, not even whether a username or an address
+    // was typed. The server is the authority on that and on whether it goes with the password,
+    // and a second opinion on the client would only be another thing to keep in step with it.
+    if (_login.text.trim().isEmpty || _password.text.isEmpty) return;
     ref.read(authControllerProvider.notifier).signIn(
-      email: _email.text.trim(),
+      login: _login.text.trim(),
       password: _password.text,
     );
   }
@@ -57,10 +57,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: InsetCard(
             children: <Widget>[
               AuthField(
-                controller: _email,
-                hint: 'Email',
+                controller: _login,
+                hint: 'Username or email',
+                // Still the address keyboard: it puts the @ an address needs on the first
+                // layer, and a username loses nothing by it.
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const <String>[AutofillHints.email],
+                autofillHints: const <String>[AutofillHints.username],
               ),
               AuthField(
                 controller: _password,

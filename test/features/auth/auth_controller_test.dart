@@ -137,7 +137,7 @@ void main() {
 
     await container
         .read(authControllerProvider.notifier)
-        .signIn(email: 'reader@example.com', password: 'correct-horse');
+        .signIn(login: 'reader', password: 'correct-horse');
 
     expect(container.read(authControllerProvider).value?.username, 'reader');
     expect(await tokens.read(), 'refresh-2');

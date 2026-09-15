@@ -43,11 +43,11 @@ class AuthController extends _$AuthController {
     }
   }
 
-  Future<void> signIn({required String email, required String password}) async {
+  Future<void> signIn({required String login, required String password}) async {
     state = const AsyncLoading<AuthUser?>();
     state = await AsyncValue.guard(
       () async => _adopt(
-        await ref.read(authApiProvider).login(email: email, password: password),
+        await ref.read(authApiProvider).login(login: login, password: password),
       ),
     );
   }

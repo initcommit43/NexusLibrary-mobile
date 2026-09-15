@@ -14,10 +14,11 @@ class AuthApi {
 
   final Dio _dio;
 
-  Future<AuthSession> login({required String email, required String password}) {
+  /// [login] is a username or an email address. Working out which is left to the server.
+  Future<AuthSession> login({required String login, required String password}) {
     return _openSession(
       '/auth/login',
-      nativeSessionRequest(<String, dynamic>{'email': email, 'password': password}),
+      nativeSessionRequest(<String, dynamic>{'login': login, 'password': password}),
     );
   }
 
