@@ -128,6 +128,23 @@ void main() {
       );
     });
 
+    test('says a status reached from nothing as something the reader did', () {
+      String reached(String to, {MediaType mediaType = MediaType.anime}) =>
+          describeActivity(_event(
+            type: ActivityType.statusChange,
+            mediaType: mediaType,
+            payload: <String, dynamic>{'to': to},
+          ));
+
+      expect(reached('COMPLETED'), 'Completed');
+      expect(reached('IN_PROGRESS'), 'Started watching');
+      expect(reached('IN_PROGRESS', mediaType: MediaType.game), 'Started playing');
+      expect(reached('PLANNING'), 'Planned to watch');
+      expect(reached('PLANNING', mediaType: MediaType.manga), 'Planned to read');
+      expect(reached('PAUSED'), 'Put on hold');
+      expect(reached('DROPPED'), 'Dropped');
+    });
+
     test('says where something landed when it was only just added', () {
       expect(
         describeActivity(_event(

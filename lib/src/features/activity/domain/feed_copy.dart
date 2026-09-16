@@ -76,7 +76,7 @@ String describeActivity(ActivityEvent event) {
     ActivityType.added =>
       'Added to ${_status(event, event.payload['status']) ?? 'your library'}',
     ActivityType.statusChange => from == null
-        ? 'Moved to ${_status(event, to) ?? to}'
+        ? _statusReached(event, to)
         : '${_status(event, from) ?? from} → ${_status(event, to) ?? to}',
     ActivityType.rated => switch (_asInt(to)) {
       final int score => 'Rated ${score / _ratingScale}',
@@ -87,6 +87,23 @@ String describeActivity(ActivityEvent event) {
         : 'Progress ${from ?? 0} → $to',
     ActivityType.reviewed => 'Wrote a review',
     _ => '',
+  };
+}
+
+/// A status reached with nothing before it, said as something the reader did rather than as a
+/// place the entry was moved to: "Completed", not "Moved to Completed".
+String _statusReached(ActivityEvent event, Object? raw) {
+  final status = TrackingStatus.values.where((status) => status.wire == raw).firstOrNull;
+  final type = moduleMediaTypeFor(event.mediaType);
+  return switch (status) {
+    TrackingStatus.planning =>
+      type == null ? 'Planned' : type.planningVerb.replaceFirst('Plan', 'Planned'),
+    TrackingStatus.inProgress =>
+      type == null ? 'Started' : 'Started ${type.inProgressVerb.toLowerCase()}',
+    TrackingStatus.completed => 'Completed',
+    TrackingStatus.paused => 'Put on hold',
+    TrackingStatus.dropped => 'Dropped',
+    TrackingStatus.unknown || null => 'Moved to $raw',
   };
 }
 
