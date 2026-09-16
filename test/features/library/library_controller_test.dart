@@ -149,6 +149,18 @@ void main() {
     expect(container.read(libraryProvider).value!.map((entry) => entry.id), <int>[7, 8]);
   });
 
+  test('refetches an entry read on its own once it is edited', () async {
+    container.listen(entryProvider(7), (_, _) {});
+    expect((await container.read(entryProvider(7).future)).status, TrackingStatus.inProgress);
+    api.entries = <TrackedItem>[_item(7, status: TrackingStatus.completed)];
+
+    await container
+        .read(libraryProvider.notifier)
+        .edit(7, const EntryUpdate(status: TrackingStatus.completed));
+
+    expect((await container.read(entryProvider(7).future)).status, TrackingStatus.completed);
+  });
+
   test('reads one entry without the library being loaded', () async {
     final entry = await container.read(entryProvider(8).future);
 

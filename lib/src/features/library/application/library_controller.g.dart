@@ -51,7 +51,7 @@ final class LibraryProvider
   Library create() => Library();
 }
 
-String _$libraryHash() => r'd1d2e7598f7baff3371d612ba802803576186db7';
+String _$libraryHash() => r'bfc61be52b718ae98e4d99668a7d8035bb210a7c';
 
 /// Everything the reader is tracking.
 ///

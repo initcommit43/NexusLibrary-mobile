@@ -26,6 +26,8 @@ class Library extends _$Library {
 
   Future<TrackedItem> edit(int entryId, EntryUpdate change) async {
     final saved = await ref.read(entriesApiProvider).update(entryId, change);
+    // A screen reading this entry on its own would otherwise go on showing what was replaced.
+    ref.invalidate(entryProvider(entryId));
     _amend(
       (current) => <TrackedItem>[
         for (final entry in current) entry.id == entryId ? saved : entry,
