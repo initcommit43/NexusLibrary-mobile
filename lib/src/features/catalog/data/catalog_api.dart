@@ -7,15 +7,19 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/json_endpoints.dart';
 import '../domain/browse_page.dart';
 import '../domain/browse_shelf.dart';
+import '../domain/discover_filters.dart';
+import '../domain/filter_field.dart';
 import '../domain/media_detail.dart';
 import '../domain/search_result.dart';
+import '../domain/studio_works.dart';
 
 part 'catalog_api.g.dart';
 
-/// The `/catalog` endpoints this app uses: searching, one title, and the browse shelves.
+/// The `/catalog` endpoints this app uses: searching, one title, a studio's works, the browse
+/// shelves, and the filters and discover grid behind them.
 ///
-/// Achievements, studio pages, filters and discover are deliberately absent — they are not
-/// in the v1 scope, and an endpoint nothing calls is a contract nobody is holding to.
+/// Achievements are deliberately absent — they are not in the v1 scope, and an endpoint nothing
+/// calls is a contract nobody is holding to.
 class CatalogApi {
   CatalogApi(this._dio);
 
@@ -65,6 +69,50 @@ class CatalogApi {
       },
     ),
     (body) => oneJson(body, BrowsePage.fromJson),
+  );
+
+  /// The controls this media type's browse page offers, so the page draws what exists.
+  Future<List<FilterField>> filters(MediaType mediaType) => sendJson(
+    () => _dio.get<dynamic>(
+      '/catalog/filters',
+      queryParameters: <String, dynamic>{'mediaType': mediaType.wire},
+    ),
+    (body) => manyJson(body, FilterField.fromJson),
+  );
+
+  /// One page of a narrowed browse grid. Rate limited like search: every combination is a
+  /// question only this reader asked, and answering it costs a request to the source.
+  Future<BrowsePage> discover({
+    required MediaType mediaType,
+    required DiscoverFilters filters,
+    int page = 1,
+  }) => sendJson(
+    () => _dio.get<dynamic>(
+      '/catalog/discover',
+      queryParameters: <String, dynamic>{
+        ...filters.values,
+        'mediaType': mediaType.wire,
+        'page': page,
+      },
+      // Repeated rather than joined: a multi-select is several values of one name, and a
+      // genre is free to contain whatever separator would have to be picked.
+      options: Options(listFormat: ListFormat.multi),
+    ),
+    (body) => oneJson(body, BrowsePage.fromJson),
+  );
+
+  /// One page of what a studio made, newest first. Rate limited per reader like search: every
+  /// page costs the external catalogue a request.
+  Future<StudioWorks> studioWorks({
+    required Source source,
+    required String studioId,
+    int page = 1,
+  }) => sendJson(
+    () => _dio.get<dynamic>(
+      '/catalog/studios/${source.wire}/${Uri.encodeComponent(studioId)}',
+      queryParameters: <String, dynamic>{'page': page},
+    ),
+    (body) => oneJson(body, StudioWorks.fromJson),
   );
 }
 

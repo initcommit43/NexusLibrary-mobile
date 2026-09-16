@@ -8,6 +8,8 @@ import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
+import 'package:nexus_library/src/features/catalog/domain/discover_filters.dart';
+import 'package:nexus_library/src/features/catalog/domain/filter_field.dart';
 
 Map<String, dynamic> _hit({Map<String, dynamic> changes = const <String, dynamic>{}}) =>
     <String, dynamic>{
@@ -238,6 +240,29 @@ void main() {
       expect(page.hasMore, isTrue);
     });
 
+    test('asks for one page of what a studio made', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'name': 'WHITE FOX',
+          'items': <dynamic>[_hit()],
+          'hasMore': true,
+        }),
+      );
+
+      final works = await built.api.studioWorks(
+        source: Source.anilist,
+        studioId: '314',
+        page: 2,
+      );
+
+      final sent = built.server.seen.single;
+      expect(sent.path, '/catalog/studios/ANILIST/314');
+      expect(sent.queryParameters, <String, dynamic>{'page': 2});
+      expect(works.name, 'WHITE FOX');
+      expect(works.items.single.title, 'Grand Theft Auto V');
+      expect(works.hasMore, isTrue);
+    });
+
     test('reads an empty shelf without inventing a page', () async {
       final built = _build((_) => _json(<String, dynamic>{'items': <dynamic>[]}));
 
@@ -245,6 +270,92 @@ void main() {
 
       expect(page.items, isEmpty);
       expect(page.hasMore, isFalse);
+    });
+  });
+
+  group('filters', () {
+    test('reads the controls a media type offers', () async {
+      final built = _build(
+        (_) => _json(<dynamic>[
+          <String, dynamic>{'id': 'q', 'label': 'Search', 'kind': 'TEXT', 'options': <dynamic>[]},
+          <String, dynamic>{
+            'id': 'genres',
+            'label': 'Genres & Tags',
+            'kind': 'MULTI',
+            'options': <dynamic>[
+              <String, dynamic>{'value': 'genre:Action', 'label': 'Action'},
+            ],
+          },
+        ]),
+      );
+
+      final fields = await built.api.filters(MediaType.anime);
+
+      final sent = built.server.seen.single;
+      expect(sent.path, '/catalog/filters');
+      expect(sent.queryParameters, <String, dynamic>{'mediaType': 'ANIME'});
+      expect(fields.map((f) => f.kind), <FilterKind>[FilterKind.text, FilterKind.multi]);
+      expect(fields.last.options.single.value, 'genre:Action');
+      expect(fields.last.options.single.label, 'Action');
+    });
+
+    test('survives a control kind this build has never heard of', () async {
+      final built = _build(
+        (_) => _json(<dynamic>[
+          <String, dynamic>{'id': 'range', 'label': 'Score', 'kind': 'RANGE', 'options': null},
+        ]),
+      );
+
+      final field = (await built.api.filters(MediaType.anime)).single;
+
+      expect(field.kind, FilterKind.unknown);
+      expect(field.options, isEmpty);
+    });
+  });
+
+  group('discover', () {
+    test('repeats a multi-select value rather than joining it', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{
+          'items': <dynamic>[_hit()],
+          'hasMore': true,
+        }),
+      );
+
+      final page = await built.api.discover(
+        mediaType: MediaType.anime,
+        filters: DiscoverFilters(<String, List<String>>{
+          'genres': <String>['genre:Slice of Life', 'tag:Isekai'],
+          'year': <String>['2024'],
+        }),
+        page: 2,
+      );
+
+      final sent = built.server.seen.single;
+      expect(sent.path, '/catalog/discover');
+      final query = sent.uri.queryParametersAll;
+      expect(query['genres'], <String>['genre:Slice of Life', 'tag:Isekai']);
+      expect(query['year'], <String>['2024']);
+      expect(query['mediaType'], <String>['ANIME']);
+      expect(query['page'], <String>['2']);
+      expect(page.items.single.externalId, '1020');
+      expect(page.hasMore, isTrue);
+    });
+
+    test('surfaces the rate limit as what it is', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{'message': 'Too many searches.'}, status: 429),
+      );
+
+      await expectLater(
+        built.api.discover(
+          mediaType: MediaType.anime,
+          filters: DiscoverFilters(<String, List<String>>{
+            'q': <String>['frieren'],
+          }),
+        ),
+        throwsA(isA<ServerFailure>().having((e) => e.isRateLimited, 'isRateLimited', isTrue)),
+      );
     });
   });
 }
