@@ -38,7 +38,9 @@ class HomeScreen extends ConsumerWidget {
             slivers: <Widget>[
               const SliverToBoxAdapter(child: _Header()),
               switch (shelves) {
-                AsyncData(:final value) => _Shelves(shelves: value),
+                // Any value held, not only settled data: stepping a card's progress rebuilds
+                // the shelves, and the page must not blank to a spinner for one number.
+                AsyncValue(:final value?) => _Shelves(shelves: value),
                 AsyncError(:final error) => _Filler(child: _Failed(error: error)),
                 _ => const _Filler(child: CircularProgressIndicator()),
               },
