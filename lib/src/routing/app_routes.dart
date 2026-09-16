@@ -26,7 +26,14 @@ enum AppRoute {
   profile('/profile'),
 
   /// Everything v1 lets a reader change.
-  settings('/settings');
+  settings('/settings'),
+
+  /// One title, tracked or not. Keyed by the catalogue rather than by an entry, so following a
+  /// relation reaches a title nobody tracks yet. Open with `openMedia`.
+  media('/media/:source/:externalId'),
+
+  /// What one studio made. Open with `openStudio`.
+  studio('/studio/:source/:studioId');
 
   const AppRoute(this.path);
 
