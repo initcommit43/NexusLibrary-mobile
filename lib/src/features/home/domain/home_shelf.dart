@@ -1,4 +1,5 @@
 import '../../../core/domain/progress_unit.dart';
+import '../../../core/domain/source.dart';
 import '../../catalog/domain/search_result.dart';
 import '../../library/domain/tracked_item.dart';
 
@@ -10,13 +11,21 @@ import '../../library/domain/tracked_item.dart';
 class HomePoster {
   const HomePoster({
     required this.key,
+    required this.source,
+    required this.externalId,
     required this.title,
     required this.caption,
     this.coverUrl,
+    this.progress,
+    this.showsStatus = true,
   });
 
   /// Unique within a shelf; an entry id where there is one, otherwise the external id.
   final String key;
+
+  /// The catalogue identity, which is what the cover's status badge is looked up by.
+  final Source source;
+  final String externalId;
 
   final String title;
 
@@ -24,15 +33,79 @@ class HomePoster {
   final String caption;
 
   final String? coverUrl;
+
+  /// What the footer steps and shows. Only a title the reader is partway through has one; a
+  /// catalogue cover has nothing to count.
+  final PosterProgress? progress;
+
+  /// Whether the cover wears the reader's status badge. Off where the shelf already says it:
+  /// everything on Airing and Watching is in progress, so a play glyph on each repeats the
+  /// heading.
+  final bool showsStatus;
+}
+
+/// One entry's progress, as a home card's footer needs it.
+class PosterProgress {
+  const PosterProgress({
+    required this.entryId,
+    required this.current,
+    this.max,
+    this.unit,
+  });
+
+  factory PosterProgress.of(TrackedItem entry) => PosterProgress(
+    entryId: entry.id,
+    current: entry.progressCurrent ?? 0,
+    max: entry.progressMax,
+    unit: entry.progressUnit,
+  );
+
+  final int entryId;
+  final int current;
+  final int? max;
+  final ProgressUnit? unit;
+
+  /// Whether the footer offers a step, and what it calls one — "Ep" or "Ch", or null.
+  ///
+  /// The web's rule: only units a reader finishes one at a time step, since nobody adds a
+  /// single page or a single minute, and never past a known end.
+  String? get stepLabel {
+    if (max != null && current >= max!) return null;
+    return switch (unit) {
+      ProgressUnit.episodes => 'Ep',
+      ProgressUnit.chapters => 'Ch',
+      _ => null,
+    };
+  }
+
+  /// "22/28", or "22" with no known end. Playtime is stored in minutes but read in whole
+  /// hours, "191 h", rounded as the web's `progressSummary` rounds it so the two agree.
+  String get figure {
+    if (unit == ProgressUnit.minutes) return '${(current / 60).round()} h';
+    return max == null ? '$current' : '$current/$max';
+  }
 }
 
 /// One row on the home page.
 class HomeShelf {
-  const HomeShelf({required this.key, required this.label, required this.posters});
+  const HomeShelf({
+    required this.key,
+    required this.label,
+    required this.posters,
+    this.wraps = false,
+  });
 
   final String key;
   final String label;
   final List<HomePoster> posters;
+
+  /// Laid out as a grid showing every title rather than a sideways carousel. The reader's own
+  /// shelves wrap: what they are partway through is the point of the page, and a title cut
+  /// off past the edge is one they would have to go looking for.
+  final bool wraps;
+
+  /// A shelf's cards all carry a footer or none do, which is what keeps them one size.
+  bool get hasFooters => posters.any((poster) => poster.progress != null);
 }
 
 /// When the next episode lands, in the words the design uses.

@@ -159,4 +159,41 @@ void main() {
       expect(catalogueCaption(result(released: DateTime.utc(2023), facets: {'episodes': '28'})), '2023');
     });
   });
+
+  group('PosterProgress', () {
+    PosterProgress progress(ProgressUnit? unit, {int current = 22, int? max = 28}) =>
+        PosterProgress(entryId: 1, current: current, max: max, unit: unit);
+
+    test('steps episodes and chapters, named for what they count', () {
+      expect(progress(ProgressUnit.episodes).stepLabel, 'Ep');
+      expect(progress(ProgressUnit.chapters).stepLabel, 'Ch');
+    });
+
+    test('offers no step for a unit nobody adds one of at a time', () {
+      expect(progress(ProgressUnit.pages).stepLabel, isNull);
+      expect(progress(ProgressUnit.minutes).stepLabel, isNull);
+      expect(progress(null).stepLabel, isNull);
+    });
+
+    test('offers no step past a known end, but keeps stepping an open one', () {
+      expect(progress(ProgressUnit.episodes, current: 28).stepLabel, isNull);
+      expect(progress(ProgressUnit.episodes, current: 500, max: null).stepLabel, 'Ep');
+    });
+
+    test('shows the count against its end, or alone without one', () {
+      expect(progress(ProgressUnit.episodes).figure, '22/28');
+      expect(progress(ProgressUnit.chapters, current: 364, max: null).figure, '364');
+    });
+
+    test('reads playtime in whole hours, rounded the way the web rounds it', () {
+      expect(progress(ProgressUnit.minutes, current: 11460, max: null).figure, '191 h');
+      expect(progress(ProgressUnit.minutes, current: 90, max: null).figure, '2 h');
+      expect(progress(ProgressUnit.minutes, current: 89, max: null).figure, '1 h');
+      expect(progress(ProgressUnit.minutes, current: 0, max: null).figure, '0 h');
+    });
+
+    test('counts an entry with nothing recorded from nought', () {
+      expect(PosterProgress.of(_entry(progressUnit: ProgressUnit.episodes)).current, 0);
+    });
+  });
 }
