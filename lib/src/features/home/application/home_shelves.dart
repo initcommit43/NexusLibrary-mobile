@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/domain/media_type.dart';
 import '../../../core/domain/tracking_status.dart';
 import '../../catalog/application/catalog_providers.dart';
 import '../../library/application/library_controller.dart';
@@ -49,13 +50,18 @@ List<HomeShelf> _airing(NexusModule module, List<TrackedItem> library) {
     HomeShelf(
       key: 'airing',
       label: 'Airing',
+      wraps: true,
       posters: counting
           .map(
             (row) => HomePoster(
               key: '${row.entry.id}',
+              source: row.entry.source,
+              externalId: row.entry.externalId,
               title: row.entry.title,
               caption: airingCaption(row.episode, row.airingAt),
               coverUrl: row.entry.coverUrl,
+              progress: PosterProgress.of(row.entry),
+              showsStatus: false,
             ),
           )
           .toList(),
@@ -67,6 +73,10 @@ List<HomeShelf> _airing(NexusModule module, List<TrackedItem> library) {
 ///
 /// Anything counting down above is not repeated here: the countdown is the more useful of the
 /// two things the same cover could say.
+/// Watching shelves carry no badge: every title on one is in progress, so the glyph says
+/// nothing. Reading and Playing keep theirs until that is decided for them too.
+const Set<MediaType> _watchedTypes = <MediaType>{MediaType.anime, MediaType.movie, MediaType.show};
+
 List<HomeShelf> _inProgress(NexusModule module, List<TrackedItem> library) {
   final counting = _ofModule(module, library)
       .where((e) => e.status == TrackingStatus.inProgress && nextEpisodeOf(e) != null)
@@ -78,6 +88,7 @@ List<HomeShelf> _inProgress(NexusModule module, List<TrackedItem> library) {
       HomeShelf(
         key: 'in-progress-${type.mediaType.wire}',
         label: type.inProgressVerb,
+        wraps: true,
         posters: library
             .where(
               (entry) =>
@@ -88,9 +99,13 @@ List<HomeShelf> _inProgress(NexusModule module, List<TrackedItem> library) {
             .map(
               (entry) => HomePoster(
                 key: '${entry.id}',
+                source: entry.source,
+                externalId: entry.externalId,
                 title: entry.title,
                 caption: progressCaption(entry) ?? '',
                 coverUrl: entry.coverUrl,
+                progress: PosterProgress.of(entry),
+                showsStatus: !_watchedTypes.contains(type.mediaType),
               ),
             )
             .toList(),
@@ -129,7 +144,7 @@ Future<List<HomeShelf>> _catalogue(Ref ref, NexusModule module) async {
           .firstWhere((t) => row.id.endsWith(t.mediaType.wire))
           .mediaType;
       final page = await ref.watch(
-        browsePageProvider(mediaType, shelfId, 0).future,
+        browsePageProvider(mediaType, shelfId, 1).future,
       );
       rows.add(
         HomeShelf(
@@ -139,6 +154,8 @@ Future<List<HomeShelf>> _catalogue(Ref ref, NexusModule module) async {
               .map(
                 (item) => HomePoster(
                   key: '${item.source.wire}:${item.externalId}',
+                  source: item.source,
+                  externalId: item.externalId,
                   title: item.title,
                   caption: catalogueCaption(item),
                   coverUrl: item.coverUrl,

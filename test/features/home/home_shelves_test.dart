@@ -7,8 +7,11 @@ import 'package:nexus_library/src/core/domain/tracking_status.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_shelf.dart';
+import 'package:nexus_library/src/features/catalog/domain/discover_filters.dart';
+import 'package:nexus_library/src/features/catalog/domain/filter_field.dart';
 import 'package:nexus_library/src/features/catalog/domain/media_detail.dart';
 import 'package:nexus_library/src/features/catalog/domain/search_result.dart';
+import 'package:nexus_library/src/features/catalog/domain/studio_works.dart';
 import 'package:nexus_library/src/features/home/application/home_shelves.dart';
 import 'package:nexus_library/src/features/home/data/module_store.dart';
 import 'package:nexus_library/src/features/library/data/entries_api.dart';
@@ -37,7 +40,11 @@ TrackedItem _entry(
   isFavourite: false,
   progressCurrent: progressCurrent,
   progressMax: progressMax,
-  progressUnit: mediaType == MediaType.manga ? ProgressUnit.chapters : ProgressUnit.episodes,
+  progressUnit: switch (mediaType) {
+    MediaType.manga => ProgressUnit.chapters,
+    MediaType.game => ProgressUnit.minutes,
+    _ => ProgressUnit.episodes,
+  },
   metadata: airsIn == null
       ? const <String, dynamic>{}
       : <String, dynamic>{
@@ -74,6 +81,7 @@ class _FakeEntriesApi implements EntriesApi {
 /// order, with a browse-only row in between to prove it is skipped.
 class _FakeCatalogApi implements CatalogApi {
   final List<String> browsed = <String>[];
+  final List<int> pagesAsked = <int>[];
 
   @override
   Future<List<BrowseShelf>> shelves(MediaType mediaType) async => const <BrowseShelf>[
@@ -89,6 +97,7 @@ class _FakeCatalogApi implements CatalogApi {
     int page = 1,
   }) async {
     browsed.add('$shelf/${mediaType.wire}');
+    pagesAsked.add(page);
     return BrowsePage(
       items: <SearchResult>[
         SearchResult(
@@ -110,6 +119,23 @@ class _FakeCatalogApi implements CatalogApi {
   @override
   Future<MediaDetail> media({required Source source, required String externalId}) =>
       throw UnimplementedError();
+
+  @override
+  Future<List<FilterField>> filters(MediaType mediaType) => throw UnimplementedError();
+
+  @override
+  Future<BrowsePage> discover({
+    required MediaType mediaType,
+    required DiscoverFilters filters,
+    int page = 1,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<StudioWorks> studioWorks({
+    required Source source,
+    required String studioId,
+    int page = 1,
+  }) => throw UnimplementedError();
 }
 
 class _FakeModuleStore implements ModuleStore {
@@ -224,6 +250,8 @@ void main() {
 
     expect(catalog.browsed, isNot(contains('popular/ANIME')));
     expect(catalog.browsed, containsAll(<String>['trending/ANIME', 'newly-added/MANGA']));
+    // The server numbers pages from one and refuses anything lower.
+    expect(catalog.pagesAsked, everyElement(1));
   });
 
   test('leaves a row out entirely rather than showing it empty', () async {
@@ -243,5 +271,74 @@ void main() {
     final shelves = await container.read(homeShelvesProvider.future);
 
     expect(shelves.map((s) => s.label), <String>['Playing', 'Trending now', 'Newly added']);
+  });
+
+  test('the reader own shelves carry the progress their footer steps', () async {
+    container = containerFor(<TrackedItem>[
+      _entry(
+        1,
+        title: 'Counting down',
+        airsIn: const Duration(hours: 3),
+        progressCurrent: 22,
+        progressMax: 28,
+      ),
+      _entry(2, title: 'Just watching', progressCurrent: 18, progressMax: 28),
+    ]);
+
+    final shelves = await container.read(homeShelvesProvider.future);
+    final airing = shelves.firstWhere((s) => s.label == 'Airing').posters.single;
+    final watching = shelves.firstWhere((s) => s.label == 'Watching').posters.single;
+
+    expect((airing.progress?.entryId, airing.progress?.figure), (1, '22/28'));
+    expect((watching.progress?.entryId, watching.progress?.stepLabel), (2, 'Ep'));
+  });
+
+  test('the reader own shelves wrap; the catalogue rows carousel with nothing to step', () async {
+    container = containerFor(<TrackedItem>[
+      _entry(1, title: 'Counting down', airsIn: const Duration(hours: 3), progressCurrent: 9),
+      _entry(2, title: 'Just watching', progressCurrent: 18),
+      _entry(3, title: 'A manga', mediaType: MediaType.manga, progressCurrent: 88),
+    ]);
+
+    final shelves = await container.read(homeShelvesProvider.future);
+
+    expect(shelves.where((s) => s.wraps).map((s) => s.label), <String>[
+      'Airing',
+      'Watching',
+      'Reading',
+    ]);
+    final catalogue = shelves.where((s) => !s.wraps);
+    expect(catalogue, hasLength(4));
+    expect(catalogue.every((s) => !s.hasFooters), isTrue);
+    expect(catalogue.first.posters.single.source, Source.anilist);
+  });
+
+  test('airing and watching covers carry no badge; the other shelves keep theirs', () async {
+    container = containerFor(<TrackedItem>[
+      _entry(1, title: 'Counting down', airsIn: const Duration(hours: 3), progressCurrent: 9),
+      _entry(2, title: 'Just watching', progressCurrent: 18),
+      _entry(3, title: 'A manga', mediaType: MediaType.manga, progressCurrent: 88),
+    ]);
+
+    final shelves = await container.read(homeShelvesProvider.future);
+    bool badged(String label) =>
+        shelves.firstWhere((s) => s.label == label).posters.single.showsStatus;
+
+    expect(badged('Airing'), isFalse);
+    expect(badged('Watching'), isFalse);
+    expect(badged('Reading'), isTrue);
+    expect(badged('Trending now Anime'), isTrue);
+  });
+
+  test('a game footer counts its playtime in hours, with no step', () async {
+    container = containerFor(<TrackedItem>[
+      _entry(1, title: 'A game', mediaType: MediaType.game, progressCurrent: 11460),
+    ], module: 'games');
+
+    final shelves = await container.read(homeShelvesProvider.future);
+    final progress = shelves.firstWhere((s) => s.label == 'Playing').posters.single.progress;
+
+    expect(progress?.figure, '191 h');
+    expect(progress?.stepLabel, isNull);
   });
 }
