@@ -10,10 +10,13 @@ import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/home/presentation/module_picker_screen.dart';
 import '../features/library/presentation/library_screen.dart';
+import '../features/media/presentation/media_detail_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/studio/presentation/studio_screen.dart';
 import 'app_shell.dart';
 import 'app_routes.dart';
+import 'detail_routes.dart';
 import 'splash_screen.dart';
 
 part 'app_router.g.dart';
@@ -142,6 +145,30 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.settings.path,
         name: AppRoute.settings.name,
         pageBuilder: (context, state) => _swipeable(state, const SettingsScreen()),
+      ),
+      // Above the shell rather than inside a branch: a title is reached from every tab, and the
+      // tab it was opened from should still be there, as it was, when it is swiped away.
+      GoRoute(
+        path: AppRoute.media.path,
+        name: AppRoute.media.name,
+        pageBuilder: (context, state) => _swipeable(
+          state,
+          MediaDetailScreen(
+            source: sourceFromPath(state.pathParameters['source']),
+            externalId: state.pathParameters['externalId']!,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoute.studio.path,
+        name: AppRoute.studio.name,
+        pageBuilder: (context, state) => _swipeable(
+          state,
+          StudioScreen(
+            source: sourceFromPath(state.pathParameters['source']),
+            studioId: state.pathParameters['studioId']!,
+          ),
+        ),
       ),
     ],
   );
