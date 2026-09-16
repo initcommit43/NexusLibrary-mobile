@@ -6,6 +6,7 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/theme/nexus_spacing.dart';
 import '../../../../core/theme/nexus_type.dart';
 import '../../../../core/ui/poster_card.dart';
+import '../../../../core/ui/rating_tag.dart';
 
 /// One tracked title, as a row.
 ///
@@ -19,6 +20,7 @@ class LibraryRow extends StatelessWidget {
     required this.caption,
     this.coverUrl,
     this.progress,
+    this.rating,
     this.onPressed,
     super.key,
   });
@@ -44,6 +46,9 @@ class LibraryRow extends StatelessWidget {
 
   /// How far through, 0 to 1, or null for a title with no known length.
   final double? progress;
+
+  /// Nought to a hundred, or null to leave the end of the progress line empty.
+  final int? rating;
 
   final VoidCallback? onPressed;
 
@@ -85,11 +90,18 @@ class LibraryRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: NexusSpacing.xs),
-                    Text(
-                      caption,
-                      style: NexusType.captionSm.copyWith(color: colours.metaText),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            caption,
+                            style: NexusType.captionSm.copyWith(color: colours.metaText),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (rating != null) RatingTag(rating: rating!),
+                      ],
                     ),
                     const SizedBox(height: NexusSpacing.xs),
                     _ProgressBar(ratio: progress),

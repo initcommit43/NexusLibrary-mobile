@@ -2,11 +2,14 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/progress_unit.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/domain/tracking_status.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
+import 'package:nexus_library/src/core/ui/poster_card.dart';
+import 'package:nexus_library/src/core/ui/rating_tag.dart';
 import 'package:nexus_library/src/features/home/data/module_store.dart';
 import 'package:nexus_library/src/features/library/data/entries_api.dart';
 import 'package:nexus_library/src/features/library/data/view_mode_store.dart';
@@ -16,6 +19,7 @@ import 'package:nexus_library/src/features/library/domain/track_request.dart';
 import 'package:nexus_library/src/features/library/domain/tracked_item.dart';
 import 'package:nexus_library/src/features/library/presentation/library_screen.dart';
 import 'package:nexus_library/src/features/library/presentation/widgets/library_row.dart';
+import 'package:nexus_library/src/routing/app_routes.dart';
 
 import 'library_fakes.dart';
 
@@ -26,6 +30,7 @@ TrackedItem _entry(
   TrackingStatus status = TrackingStatus.inProgress,
   int? progressCurrent = 12,
   int? progressMax = 28,
+  int? rating,
 }) => TrackedItem(
   id: id,
   mediaType: mediaType,
@@ -37,6 +42,7 @@ TrackedItem _entry(
   progressCurrent: progressCurrent,
   progressMax: progressMax,
   progressUnit: ProgressUnit.episodes,
+  rating: rating,
 );
 
 class _FakeEntriesApi implements EntriesApi {
@@ -95,7 +101,19 @@ void main() {
           moduleStoreProvider.overrideWithValue(_FakeModuleStore(module)),
           viewModeStoreProvider.overrideWithValue(views),
         ],
-        child: MaterialApp(theme: NexusTheme.light(), home: const LibraryScreen()),
+        child: MaterialApp.router(
+          theme: NexusTheme.light(),
+          routerConfig: GoRouter(
+            routes: <RouteBase>[
+              GoRoute(path: '/', builder: (context, state) => const LibraryScreen()),
+              GoRoute(
+                path: AppRoute.media.path,
+                name: AppRoute.media.name,
+                builder: (context, state) => Text('media ${state.pathParameters['externalId']}'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -106,6 +124,17 @@ void main() {
     _entry(2, title: 'Vinland Saga', status: TrackingStatus.completed),
     _entry(3, title: 'Berserk', mediaType: MediaType.manga),
   ];
+
+  testWidgets('a cover opens its title, in the grid and in the list', (tester) async {
+    for (final view in LibraryView.values) {
+      await pump(tester, entries: library, view: view);
+
+      await tester.tap(find.text('Frieren'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('media '), findsOneWidget, reason: '$view');
+    }
+  });
 
   testWidgets('shows the shelves in order, with their counts', (tester) async {
     await pump(tester, entries: library);
@@ -263,5 +292,50 @@ void main() {
     final row = tester.widget<LibraryRow>(find.byType(LibraryRow));
     expect(row.progress, isNull);
     expect(find.byType(LibraryRow), findsOneWidget);
+  });
+
+  group('the rating', () {
+    final rated = <TrackedItem>[
+      _entry(1, title: 'Frieren', rating: 91),
+      _entry(2, title: 'Unrated'),
+    ];
+
+    Finder ratingOn(String title, Type holder) => find.descendant(
+      of: find.ancestor(of: find.text(title), matching: find.byType(holder)),
+      matching: find.byType(RatingTag),
+    );
+
+    testWidgets('closes the progress line of a card, out of ten', (tester) async {
+      await pump(tester, entries: rated);
+
+      expect(ratingOn('Frieren', PosterCard), findsOneWidget);
+      expect(find.text('9.1'), findsOneWidget);
+      expect(ratingOn('Unrated', PosterCard), findsNothing);
+    });
+
+    testWidgets('closes the progress line of a row too', (tester) async {
+      await pump(tester, entries: rated, view: LibraryView.list);
+
+      expect(ratingOn('Frieren', LibraryRow), findsOneWidget);
+      expect(find.text('9.1'), findsOneWidget);
+      expect(ratingOn('Unrated', LibraryRow), findsNothing);
+    });
+
+    testWidgets('stays on the cards while the library is searched', (tester) async {
+      await pump(tester, entries: rated);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Frier');
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(CupertinoIcons.list_bullet), findsOneWidget);
+      expect(ratingOn('Frieren', PosterCard), findsOneWidget);
+    });
+
+    testWidgets('the library draws no status badges; its chips already say it', (tester) async {
+      await pump(tester, entries: rated);
+
+      expect(find.byType(StatusBadge), findsNothing);
+    });
   });
 }

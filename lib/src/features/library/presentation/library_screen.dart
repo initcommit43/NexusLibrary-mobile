@@ -11,6 +11,7 @@ import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/nexus_tab_bar.dart';
 import '../../../core/ui/poster_card.dart';
+import '../../../routing/detail_routes.dart';
 import '../../home/application/current_module.dart';
 import '../../home/domain/nexus_module.dart';
 import '../../home/presentation/widgets/glass_button.dart';
@@ -33,9 +34,6 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  /// Three across, which is what sets the card width rather than the other way round.
-  static const int _columns = 3;
-
   /// How far the list has to be pulled past its top before the search field comes out. Far
   /// enough that a flick down the page never trips it.
   static const double _revealAt = 56;
@@ -98,12 +96,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final counts = shelfCounts(entries, mediaType);
     final held = shelfContents(entries, mediaType, _status, query: _query.text);
 
-    final width = MediaQuery.sizeOf(context).width;
-    final cardWidth =
-        (width -
-            NexusSpacing.screenMargin * 2 -
-            NexusSpacing.sm * (_columns - 1)) /
-        _columns;
+    final cardWidth = PosterCard.gridWidthFor(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
       backgroundColor: colours.pageSurface,
@@ -244,6 +237,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                             caption: progressLine(entry),
                             coverUrl: entry.coverUrl,
                             progress: progressRatio(entry),
+                            rating: entry.rating,
+                            onPressed: () => openMedia(
+                              context,
+                              source: entry.source,
+                              externalId: entry.externalId,
+                            ),
                           );
                         },
                       ),
@@ -255,19 +254,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       sliver: SliverGrid.builder(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: _columns,
-                          crossAxisSpacing: NexusSpacing.sm,
-                          mainAxisSpacing: NexusSpacing.md,
+                          crossAxisCount: PosterCard.gridColumns,
+                          crossAxisSpacing: PosterCard.gridColumnGap,
+                          mainAxisSpacing: PosterCard.gridRowGap,
                           mainAxisExtent: PosterCard.heightFor(cardWidth),
                         ),
                         itemCount: held.length,
                         itemBuilder: (context, index) {
                           final entry = held[index];
-                          return PosterCard(
-                            title: entry.title,
-                            caption: progressLine(entry),
-                            coverUrl: entry.coverUrl,
-                            width: cardWidth,
+                          return GestureDetector(
+                            onTap: () => openMedia(
+                              context,
+                              source: entry.source,
+                              externalId: entry.externalId,
+                            ),
+                            behavior: HitTestBehavior.opaque,
+                            child: PosterCard(
+                              title: entry.title,
+                              caption: progressLine(entry),
+                              coverUrl: entry.coverUrl,
+                              rating: entry.rating,
+                              width: cardWidth,
+                            ),
                           );
                         },
                       ),
