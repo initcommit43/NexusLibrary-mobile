@@ -5,6 +5,8 @@ import '../../../core/domain/source.dart';
 import '../data/catalog_api.dart';
 import '../domain/browse_page.dart';
 import '../domain/browse_shelf.dart';
+import '../domain/discover_filters.dart';
+import '../domain/filter_field.dart';
 import '../domain/media_detail.dart';
 import '../domain/search_result.dart';
 
@@ -38,3 +40,19 @@ Future<List<BrowseShelf>> browseShelves(Ref ref, MediaType mediaType) =>
 @riverpod
 Future<BrowsePage> browsePage(Ref ref, MediaType mediaType, String shelf, int page) =>
     ref.watch(catalogApiProvider).browse(mediaType: mediaType, shelf: shelf, page: page);
+
+/// The controls a media type's browse page offers. Kept alive for the reason the shelves are:
+/// the option lists are the same for everybody and do not change within a session.
+@Riverpod(keepAlive: true)
+Future<List<FilterField>> browseFilters(Ref ref, MediaType mediaType) =>
+    ref.watch(catalogApiProvider).filters(mediaType);
+
+/// One page of a narrowed browse grid. Autodisposing, like a search: a combination of filters
+/// is one reader's passing question rather than a shared answer worth holding.
+@riverpod
+Future<BrowsePage> discoverPage(
+  Ref ref,
+  MediaType mediaType,
+  DiscoverFilters filters,
+  int page,
+) => ref.watch(catalogApiProvider).discover(mediaType: mediaType, filters: filters, page: page);

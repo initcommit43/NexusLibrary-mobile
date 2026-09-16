@@ -6,11 +6,16 @@ import 'package:nexus_library/src/features/catalog/application/catalog_providers
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_shelf.dart';
+import 'package:nexus_library/src/features/catalog/domain/discover_filters.dart';
+import 'package:nexus_library/src/features/catalog/domain/filter_field.dart';
 import 'package:nexus_library/src/features/catalog/domain/media_detail.dart';
 import 'package:nexus_library/src/features/catalog/domain/search_result.dart';
+import 'package:nexus_library/src/features/catalog/domain/studio_works.dart';
 
 class _FakeCatalogApi implements CatalogApi {
   final List<String> searched = <String>[];
+  final List<String> discovered = <String>[];
+  int filterReads = 0;
 
   @override
   Future<List<SearchResult>> search({
@@ -48,6 +53,29 @@ class _FakeCatalogApi implements CatalogApi {
     required String shelf,
     int page = 1,
   }) async => const BrowsePage();
+
+  @override
+  Future<List<FilterField>> filters(MediaType mediaType) async {
+    filterReads++;
+    return const <FilterField>[FilterField(id: 'q', label: 'Search', kind: FilterKind.text)];
+  }
+
+  @override
+  Future<BrowsePage> discover({
+    required MediaType mediaType,
+    required DiscoverFilters filters,
+    int page = 1,
+  }) async {
+    discovered.add('${filters.values}/$page');
+    return const BrowsePage(hasMore: true);
+  }
+
+  @override
+  Future<StudioWorks> studioWorks({
+    required Source source,
+    required String studioId,
+    int page = 1,
+  }) => throw UnimplementedError();
 }
 
 void main() {
@@ -85,5 +113,38 @@ void main() {
     final shelves = await container.read(browseShelvesProvider(MediaType.game).future);
 
     expect(shelves.single.label, 'Popular now');
+  });
+
+  test('holds the filter bar for the session rather than asking on every visit', () async {
+    final subscription = container.listen(browseFiltersProvider(MediaType.anime), (_, _) {});
+    await container.read(browseFiltersProvider(MediaType.anime).future);
+    subscription.close();
+    await container.pump();
+
+    await container.read(browseFiltersProvider(MediaType.anime).future);
+
+    expect(api.filterReads, 1);
+  });
+
+  test('treats the same choices as the same discover page', () async {
+    final first = DiscoverFilters(<String, List<String>>{
+      'genres': <String>['genre:Action'],
+      'year': <String>['2024'],
+    });
+    final same = DiscoverFilters(<String, List<String>>{
+      'year': <String>['2024'],
+      'genres': <String>['genre:Action'],
+      'season': <String>[],
+    });
+
+    final subscription = container.listen(
+      discoverPageProvider(MediaType.anime, first, 1),
+      (_, _) {},
+    );
+    await container.read(discoverPageProvider(MediaType.anime, first, 1).future);
+    await container.read(discoverPageProvider(MediaType.anime, same, 1).future);
+    subscription.close();
+
+    expect(api.discovered, hasLength(1));
   });
 }

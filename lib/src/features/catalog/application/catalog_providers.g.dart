@@ -364,3 +364,189 @@ final class BrowsePageFamily extends $Family
   @override
   String toString() => r'browsePageProvider';
 }
+
+/// The controls a media type's browse page offers. Kept alive for the reason the shelves are:
+/// the option lists are the same for everybody and do not change within a session.
+
+@ProviderFor(browseFilters)
+final browseFiltersProvider = BrowseFiltersFamily._();
+
+/// The controls a media type's browse page offers. Kept alive for the reason the shelves are:
+/// the option lists are the same for everybody and do not change within a session.
+
+final class BrowseFiltersProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<FilterField>>,
+          List<FilterField>,
+          FutureOr<List<FilterField>>
+        >
+    with
+        $FutureModifier<List<FilterField>>,
+        $FutureProvider<List<FilterField>> {
+  /// The controls a media type's browse page offers. Kept alive for the reason the shelves are:
+  /// the option lists are the same for everybody and do not change within a session.
+  BrowseFiltersProvider._({
+    required BrowseFiltersFamily super.from,
+    required MediaType super.argument,
+  }) : super(
+         retry: null,
+         name: r'browseFiltersProvider',
+         isAutoDispose: false,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$browseFiltersHash();
+
+  @override
+  String toString() {
+    return r'browseFiltersProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<FilterField>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<FilterField>> create(Ref ref) {
+    final argument = this.argument as MediaType;
+    return browseFilters(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is BrowseFiltersProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$browseFiltersHash() => r'c989521f345228d5d459b68e3150381ead252d36';
+
+/// The controls a media type's browse page offers. Kept alive for the reason the shelves are:
+/// the option lists are the same for everybody and do not change within a session.
+
+final class BrowseFiltersFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<FilterField>>, MediaType> {
+  BrowseFiltersFamily._()
+    : super(
+        retry: null,
+        name: r'browseFiltersProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: false,
+      );
+
+  /// The controls a media type's browse page offers. Kept alive for the reason the shelves are:
+  /// the option lists are the same for everybody and do not change within a session.
+
+  BrowseFiltersProvider call(MediaType mediaType) =>
+      BrowseFiltersProvider._(argument: mediaType, from: this);
+
+  @override
+  String toString() => r'browseFiltersProvider';
+}
+
+/// One page of a narrowed browse grid. Autodisposing, like a search: a combination of filters
+/// is one reader's passing question rather than a shared answer worth holding.
+
+@ProviderFor(discoverPage)
+final discoverPageProvider = DiscoverPageFamily._();
+
+/// One page of a narrowed browse grid. Autodisposing, like a search: a combination of filters
+/// is one reader's passing question rather than a shared answer worth holding.
+
+final class DiscoverPageProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<BrowsePage>,
+          BrowsePage,
+          FutureOr<BrowsePage>
+        >
+    with $FutureModifier<BrowsePage>, $FutureProvider<BrowsePage> {
+  /// One page of a narrowed browse grid. Autodisposing, like a search: a combination of filters
+  /// is one reader's passing question rather than a shared answer worth holding.
+  DiscoverPageProvider._({
+    required DiscoverPageFamily super.from,
+    required (MediaType, DiscoverFilters, int) super.argument,
+  }) : super(
+         retry: null,
+         name: r'discoverPageProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$discoverPageHash();
+
+  @override
+  String toString() {
+    return r'discoverPageProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<BrowsePage> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<BrowsePage> create(Ref ref) {
+    final argument = this.argument as (MediaType, DiscoverFilters, int);
+    return discoverPage(ref, argument.$1, argument.$2, argument.$3);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is DiscoverPageProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$discoverPageHash() => r'77bc57af7a29731e74806cb61e03bdeeb7132e0a';
+
+/// One page of a narrowed browse grid. Autodisposing, like a search: a combination of filters
+/// is one reader's passing question rather than a shared answer worth holding.
+
+final class DiscoverPageFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<BrowsePage>,
+          (MediaType, DiscoverFilters, int)
+        > {
+  DiscoverPageFamily._()
+    : super(
+        retry: null,
+        name: r'discoverPageProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// One page of a narrowed browse grid. Autodisposing, like a search: a combination of filters
+  /// is one reader's passing question rather than a shared answer worth holding.
+
+  DiscoverPageProvider call(
+    MediaType mediaType,
+    DiscoverFilters filters,
+    int page,
+  ) => DiscoverPageProvider._(argument: (mediaType, filters, page), from: this);
+
+  @override
+  String toString() => r'discoverPageProvider';
+}
