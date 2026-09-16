@@ -1,10 +1,10 @@
-import 'package:flutter/cupertino.dart'
-    show CupertinoDatePicker, CupertinoDatePickerMode, CupertinoIcons, showCupertinoModalPopup;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/nexus_colors.dart';
 import '../../../../core/theme/nexus_spacing.dart';
 import '../../../../core/theme/nexus_type.dart';
+import '../../../../core/ui/date_wheel.dart';
 
 /// The shell both auth screens sit in: the wordmark, a line about the product, and the form.
 ///
@@ -200,32 +200,18 @@ class AuthDateField extends StatelessWidget {
   final DateTime? value;
   final ValueChanged<DateTime> onChanged;
 
-  Future<void> _pick(BuildContext context) async {
-    // Dropped first, or the field that had it takes the focus back as the sheet closes and the
-    // keyboard comes up over the date that was just picked.
-    FocusScope.of(context).unfocus();
-    final colours = NexusColors.of(context);
+  Future<void> _pick(BuildContext context) {
     final now = DateTime.now();
     // Midnight rather than now: the picker asserts its initial date is not past its maximum,
     // and a wheel with no time column has nowhere to show the difference.
     final today = DateTime(now.year, now.month, now.day);
 
-    await showCupertinoModalPopup<void>(
-      context: context,
-      builder: (context) => Container(
-        height: 216,
-        color: colours.cardSurface,
-        child: SafeArea(
-          top: false,
-          child: CupertinoDatePicker(
-            mode: CupertinoDatePickerMode.date,
-            initialDateTime: value ?? today,
-            minimumDate: _earliest,
-            maximumDate: today,
-            onDateTimeChanged: onChanged,
-          ),
-        ),
-      ),
+    return showDateWheel(
+      context,
+      initial: value ?? today,
+      earliest: _earliest,
+      latest: today,
+      onChanged: onChanged,
     );
   }
 
@@ -290,22 +276,12 @@ class _DatePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(NexusRadius.full),
       ),
       child: Text(
-        _shortDate(date),
+        shortDate(date),
         style: NexusType.bodyMd.copyWith(color: colours.headingText),
       ),
     );
   }
 }
-
-const List<String> _monthAbbreviations = <String>[
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-/// "Sep 14, 2000", as the iOS picker writes it in English. By hand, since the app carries no
-/// date-formatting package and this is the one place it needs this shape.
-String _shortDate(DateTime date) =>
-    '${_monthAbbreviations[date.month - 1]} ${date.day}, ${date.year}';
 
 /// A link under the form, or at the foot of the screen.
 ///
