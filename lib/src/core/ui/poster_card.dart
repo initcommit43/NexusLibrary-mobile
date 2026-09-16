@@ -1,9 +1,11 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
+import '../domain/tracking_status.dart';
 import '../theme/nexus_colors.dart';
 import '../theme/nexus_spacing.dart';
 import '../theme/nexus_type.dart';
+import 'rating_tag.dart';
 
 /// One cover, wherever covers are shown.
 ///
@@ -15,6 +17,9 @@ class PosterCard extends StatelessWidget {
     required this.title,
     required this.caption,
     this.coverUrl,
+    this.status,
+    this.rating,
+    this.footer,
     this.width = defaultWidth,
     super.key,
   });
@@ -34,11 +39,42 @@ class PosterCard extends StatelessWidget {
   final String title;
   final String caption;
   final String? coverUrl;
+
+  /// The reader's own status for the title, drawn as a badge on the cover. Null where it is
+  /// not in their library — and on the library itself, which is already split by status.
+  final TrackingStatus? status;
+
+  /// The reader's rating, nought to a hundred, set at the end of the caption line. Null draws
+  /// nothing there.
+  final int? rating;
+
+  /// A row under the caption, [footerHeight] tall. A shelf gives it to every card or to none,
+  /// so the cards in one row stay the same size.
+  final Widget? footer;
+
   final double width;
 
+  static const double footerHeight = 28;
+
+  /// Covers across a grid. The count is what sets the card width rather than the other way
+  /// round, so every grid of covers — the library, home's own shelves — fits the screen flush.
+  static const int gridColumns = 3;
+  static const double gridColumnGap = NexusSpacing.sm;
+  static const double gridRowGap = NexusSpacing.md;
+
+  /// The card width that puts [gridColumns] across a screen this wide, inside its margins.
+  static double gridWidthFor(double screenWidth) =>
+      (screenWidth - NexusSpacing.screenMargin * 2 - gridColumnGap * (gridColumns - 1)) /
+      gridColumns;
+
   /// How tall a card of this width comes out, for a row that has to be sized before it builds.
-  static double heightFor(double width) =>
-      width * _coverRatio + NexusSpacing.xs + _titleHeight + NexusSpacing.xs + _captionHeight;
+  static double heightFor(double width, {bool withFooter = false}) =>
+      width * _coverRatio +
+      NexusSpacing.xs +
+      _titleHeight +
+      NexusSpacing.xs +
+      _captionHeight +
+      (withFooter ? NexusSpacing.xs + footerHeight : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +88,7 @@ class PosterCard extends StatelessWidget {
         children: <Widget>[
           PosterCover(
             coverUrl: coverUrl,
+            status: status,
             width: width,
             height: width * _coverRatio,
           ),
@@ -70,13 +107,24 @@ class PosterCard extends StatelessWidget {
           SizedBox(
             height: _captionHeight,
             width: width,
-            child: Text(
-              caption,
-              style: NexusType.captionSm.copyWith(color: colours.metaText),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    caption,
+                    style: NexusType.captionSm.copyWith(color: colours.metaText),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (rating != null) RatingTag(rating: rating!),
+              ],
             ),
           ),
+          if (footer != null) ...<Widget>[
+            const SizedBox(height: NexusSpacing.xs),
+            SizedBox(height: footerHeight, width: width, child: footer),
+          ],
         ],
       ),
     );
@@ -92,6 +140,7 @@ class PosterCover extends StatelessWidget {
     required this.width,
     required this.height,
     this.coverUrl,
+    this.status,
     this.showStatusMenu = true,
     super.key,
   });
@@ -99,6 +148,7 @@ class PosterCover extends StatelessWidget {
   final double width;
   final double height;
   final String? coverUrl;
+  final TrackingStatus? status;
   final bool showStatusMenu;
 
   @override
@@ -133,6 +183,7 @@ class PosterCover extends StatelessWidget {
             ),
           ),
           if (showStatusMenu) const Positioned(top: 6, right: 6, child: _StatusMenu()),
+          if (status != null) Positioned(bottom: 6, right: 6, child: StatusBadge(status: status!)),
         ],
       ),
     );
@@ -156,6 +207,44 @@ class _StatusMenu extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(color: colours.pageSurface, shape: BoxShape.circle),
       child: Icon(CupertinoIcons.ellipsis, size: 16, color: colours.headingText),
+    );
+  }
+}
+
+/// The reader's status for a title, as a glyph on a dark disc.
+///
+/// A glyph rather than a word: the cover is the only room there is, and the five shapes are
+/// few enough to learn. Draws nothing for a status this build does not know.
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({required this.status, super.key});
+
+  static const double size = 28;
+
+  /// Dark enough to hold a white glyph on any artwork, light or dark.
+  static const Color _disc = Color.fromRGBO(0, 0, 0, 0.55);
+
+  final TrackingStatus status;
+
+  static IconData? iconFor(TrackingStatus status) => switch (status) {
+    TrackingStatus.inProgress => CupertinoIcons.play_fill,
+    TrackingStatus.planning => CupertinoIcons.clock,
+    TrackingStatus.completed => CupertinoIcons.checkmark,
+    TrackingStatus.paused => CupertinoIcons.pause_fill,
+    TrackingStatus.dropped => CupertinoIcons.xmark,
+    TrackingStatus.unknown => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = iconFor(status);
+    if (icon == null) return const SizedBox.shrink();
+
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: _disc, shape: BoxShape.circle),
+      child: Icon(icon, size: 14, color: Colors.white),
     );
   }
 }
