@@ -63,7 +63,7 @@ class ProfileScreen extends ConsumerWidget {
                     right: NexusSpacing.screenMargin,
                     child: _Identity(
                       username: reader?.username,
-                      email: reader?.email,
+                      memberSince: reader?.createdAt,
                     ),
                   ),
                 ],
@@ -102,10 +102,12 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 class _Identity extends StatelessWidget {
-  const _Identity({this.username, this.email});
+  const _Identity({this.username, this.memberSince});
 
   final String? username;
-  final String? email;
+
+  /// When the account was opened, or null from a deployment that predates the field.
+  final DateTime? memberSince;
 
   @override
   Widget build(BuildContext context) {
@@ -145,21 +147,36 @@ class _Identity extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
-              // The design says "Member since September 2026" here, which the deployment
-              // does not send: UserResponse carries the id, the address and the name only.
-              Text(
-                email ?? '',
-                style: NexusType.captionMd.copyWith(color: colours.metaText),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              // Nothing at all rather than a blank line when the date is missing: an empty
+              // caption would still take its height and leave the name floating off centre.
+              if (memberSince case final DateTime joined) ...<Widget>[
+                const SizedBox(height: 2),
+                Text(
+                  'Member since ${_monthAndYear(joined)}',
+                  style: NexusType.captionMd.copyWith(color: colours.metaText),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ],
           ),
         ),
       ],
     );
   }
+}
+
+const List<String> _monthNames = <String>[
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/// "March 2024". By hand, like the other dates in the app: no formatting package is bundled,
+/// and the server sends an instant, which is read in the reader's own zone so an account
+/// opened late on the last of the month is not backdated to the one before.
+String _monthAndYear(DateTime moment) {
+  final local = moment.toLocal();
+  return '${_monthNames[local.month - 1]} ${local.year}';
 }
 
 /// A titled block: a small heading, then whatever it introduces.

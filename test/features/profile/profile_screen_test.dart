@@ -12,6 +12,7 @@ import 'package:nexus_library/src/features/activity/data/activity_api.dart';
 import 'package:nexus_library/src/features/activity/domain/activity_day.dart';
 import 'package:nexus_library/src/features/activity/domain/activity_event.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/library/data/entries_api.dart';
 import 'package:nexus_library/src/features/library/domain/entry_update.dart';
 import 'package:nexus_library/src/features/library/domain/track_request.dart';
@@ -68,6 +69,18 @@ class _FakeEntriesApi implements EntriesApi {
       throw UnimplementedError();
 }
 
+/// The session, for a reader whose account has a known start date. [SpyAuthController]
+/// answers with the shared fixture, which is const and so can carry no date of its own.
+class _DatedAuthController extends SpyAuthController {
+  _DatedAuthController(this.joined);
+
+  final DateTime? joined;
+
+  @override
+  Future<AuthUser?> build() async =>
+      AuthUser(id: 1, email: 'reader@example.com', username: 'reader', createdAt: joined);
+}
+
 class _FakeActivityApi implements ActivityApi {
   _FakeActivityApi(this.days);
 
@@ -112,6 +125,7 @@ void main() {
     List<TrackedItem> entries = const <TrackedItem>[],
     List<ActivityDay> days = const <ActivityDay>[],
     ProfileBanner? banner,
+    SpyAuthController? session,
   }) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
@@ -125,7 +139,7 @@ void main() {
           settingsApiProvider.overrideWithValue(settings),
           entriesApiProvider.overrideWithValue(_FakeEntriesApi(entries)),
           activityApiProvider.overrideWithValue(_FakeActivityApi(days)),
-          authControllerProvider.overrideWith(() => auth),
+          authControllerProvider.overrideWith(() => session ?? auth),
         ],
         child: MaterialApp(theme: NexusTheme.light(), home: const ProfileScreen()),
       ),
@@ -137,7 +151,20 @@ void main() {
     await pump(tester);
 
     expect(find.text('reader'), findsOneWidget);
-    expect(find.text('reader@example.com'), findsOneWidget);
+  });
+
+  testWidgets('dates the account under the name', (tester) async {
+    await pump(tester, session: _DatedAuthController(DateTime(2024, 3, 15)));
+
+    expect(find.text('Member since March 2024'), findsOneWidget);
+  });
+
+  testWidgets('says nothing about a date the server did not send', (tester) async {
+    await pump(tester, session: _DatedAuthController(null));
+
+    expect(find.textContaining('Member since'), findsNothing);
+    // Not the address in its place: the profile is a page someone may hold up to a friend.
+    expect(find.text('reader@example.com'), findsNothing);
   });
 
   testWidgets('holds the sections the design draws', (tester) async {
