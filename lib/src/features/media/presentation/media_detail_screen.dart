@@ -42,9 +42,20 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
 
   DetailTab _tab = DetailTab.info;
 
-  /// Only a tracked title has anything to edit; adding an untracked one is not designed yet.
+  /// The same sheet a cover's status menu opens: on an entry where there is one, and on the
+  /// bare title where there is not, since saving that is what puts it in the library.
   void _openEditSheet(MediaDetail media, TrackedItem? entry) {
-    if (entry != null) showEditEntrySheet(context, entry: entry);
+    if (entry != null) {
+      showEditEntrySheet(context, entry: entry);
+      return;
+    }
+    showEditSheetForTitle(
+      context,
+      ref,
+      source: media.source,
+      externalId: media.externalId,
+      mediaType: media.mediaType,
+    );
   }
 
   /// The reader's entry for this title.

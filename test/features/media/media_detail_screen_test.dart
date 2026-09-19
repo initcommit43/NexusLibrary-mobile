@@ -223,13 +223,17 @@ void main() {
     expect(find.bySemanticsLabel('Save'), findsOneWidget);
   });
 
-  testWidgets('the edit icon opens nothing for a title the reader is not tracking', (tester) async {
+  testWidgets('the edit icon opens the same sheet for a title they are not tracking', (
+    tester,
+  ) async {
     await pump(tester, media: reZero());
 
     await tester.tap(find.byKey(const Key('edit-segment')));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Save'), findsNothing);
+    expect(find.bySemanticsLabel('Save'), findsOneWidget);
+    // Nothing to delete from a library the title is not in.
+    expect(find.text('Delete'), findsNothing);
   });
 
   testWidgets('the status distribution is one row that scrolls sideways', (tester) async {
