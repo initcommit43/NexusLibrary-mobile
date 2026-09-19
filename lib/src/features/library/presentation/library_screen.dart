@@ -19,6 +19,7 @@ import '../application/library_controller.dart';
 import '../application/library_view_mode.dart';
 import '../domain/library_filter.dart';
 import '../domain/library_view.dart';
+import 'widgets/edit_entry_sheet.dart';
 import 'widgets/library_row.dart';
 
 /// Everything the reader is tracking in the module they are in.
@@ -275,6 +276,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               coverUrl: entry.coverUrl,
                               rating: entry.rating,
                               width: cardWidth,
+                              onStatusPressed: () => showEditEntrySheet(context, entry: entry),
                             ),
                           );
                         },

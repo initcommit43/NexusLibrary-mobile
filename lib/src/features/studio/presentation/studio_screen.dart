@@ -17,6 +17,7 @@ import '../../catalog/domain/studio_works.dart';
 import '../../home/presentation/widgets/glass_button.dart';
 import '../../library/application/library_controller.dart';
 import '../../library/application/tracked_status.dart';
+import '../../library/presentation/widgets/edit_entry_sheet.dart';
 
 /// Everything one studio made. A port of the web's `StudioPage`.
 ///
@@ -163,6 +164,13 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                           caption: studioWorkCaption(work),
                           coverUrl: work.coverUrl,
                           status: ref.watch(trackedStatusProvider(work.source, work.externalId)),
+                          onStatusPressed: () => showEditSheetForTitle(
+                            context,
+                            ref,
+                            source: work.source,
+                            externalId: work.externalId,
+                            mediaType: work.mediaType,
+                          ),
                           width: cardWidth,
                         ),
                       );

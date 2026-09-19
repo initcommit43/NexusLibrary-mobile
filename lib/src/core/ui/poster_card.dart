@@ -20,6 +20,7 @@ class PosterCard extends StatelessWidget {
     this.status,
     this.rating,
     this.footer,
+    this.onStatusPressed,
     this.width = defaultWidth,
     super.key,
   });
@@ -51,6 +52,9 @@ class PosterCard extends StatelessWidget {
   /// A row under the caption, [footerHeight] tall. A shelf gives it to every card or to none,
   /// so the cards in one row stay the same size.
   final Widget? footer;
+
+  /// Passed through to the cover's status menu. See [PosterCover.onStatusPressed].
+  final VoidCallback? onStatusPressed;
 
   final double width;
 
@@ -91,6 +95,7 @@ class PosterCard extends StatelessWidget {
             status: status,
             width: width,
             height: width * _coverRatio,
+            onStatusPressed: onStatusPressed,
           ),
           const SizedBox(height: NexusSpacing.xs),
           SizedBox(
@@ -142,6 +147,7 @@ class PosterCover extends StatelessWidget {
     this.coverUrl,
     this.status,
     this.showStatusMenu = true,
+    this.onStatusPressed,
     super.key,
   });
 
@@ -150,6 +156,10 @@ class PosterCover extends StatelessWidget {
   final String? coverUrl;
   final TrackingStatus? status;
   final bool showStatusMenu;
+
+  /// What the status menu opens. Null leaves the menu drawn but inert, which is what a cover
+  /// of a title the reader does not track can offer: there is no entry to edit yet.
+  final VoidCallback? onStatusPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +192,8 @@ class PosterCover extends StatelessWidget {
                     ),
             ),
           ),
-          if (showStatusMenu) const Positioned(top: 6, right: 6, child: _StatusMenu()),
+          if (showStatusMenu)
+            Positioned(top: 2, right: 2, child: _StatusMenu(onPressed: onStatusPressed)),
           if (status != null) Positioned(bottom: 6, right: 6, child: StatusBadge(status: status!)),
         ],
       ),
@@ -193,20 +204,31 @@ class PosterCover extends StatelessWidget {
 /// The status affordance a card carries.
 ///
 /// Deliberately not a Track button: that was removed on the web, and a card offers the status
-/// menu instead. Drawn but not yet wired — the picker it opens is its own piece of work.
+/// menu instead. A cover whose caller has nothing for it to open still draws it, unchanged.
 class _StatusMenu extends StatelessWidget {
-  const _StatusMenu();
+  const _StatusMenu({this.onPressed});
+
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
 
-    return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: colours.pageSurface, shape: BoxShape.circle),
-      child: Icon(CupertinoIcons.ellipsis, size: 16, color: colours.headingText),
+    return GestureDetector(
+      onTap: onPressed,
+      // The disc is 28 across and a finger is not. Opaque so the press lands here rather than
+      // on the cover behind it, which opens the title.
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.all(NexusSpacing.xs),
+        child: Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: colours.pageSurface, shape: BoxShape.circle),
+          child: Icon(CupertinoIcons.ellipsis, size: 16, color: colours.headingText),
+        ),
+      ),
     );
   }
 }

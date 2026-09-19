@@ -20,6 +20,7 @@ import '../../home/application/current_module.dart';
 import '../../home/domain/home_shelf.dart';
 import '../../home/presentation/widgets/shelf_carousel.dart';
 import '../../library/application/tracked_status.dart';
+import '../../library/presentation/widgets/edit_entry_sheet.dart';
 import '../domain/browse_layout.dart';
 import 'widgets/filter_bar.dart';
 import 'widgets/media_type_switch.dart';
@@ -388,6 +389,13 @@ class _ResultCard extends ConsumerWidget {
         caption: catalogueCaption(result),
         coverUrl: result.coverUrl,
         status: ref.watch(trackedStatusProvider(result.source, result.externalId)),
+        onStatusPressed: () => showEditSheetForTitle(
+          context,
+          ref,
+          source: result.source,
+          externalId: result.externalId,
+          mediaType: result.mediaType,
+        ),
         width: width,
       ),
     );

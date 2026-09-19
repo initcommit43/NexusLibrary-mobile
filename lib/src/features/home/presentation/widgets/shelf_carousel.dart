@@ -11,6 +11,7 @@ import '../../../../routing/detail_routes.dart';
 import '../../../library/application/library_controller.dart';
 import '../../../library/application/tracked_status.dart';
 import '../../../library/domain/entry_update.dart';
+import '../../../library/presentation/widgets/edit_entry_sheet.dart';
 import '../../domain/home_shelf.dart';
 
 /// One shelf: its heading, and the covers under it.
@@ -130,6 +131,12 @@ class _ShelfCard extends ConsumerWidget {
         status: poster.showsStatus
             ? ref.watch(trackedStatusProvider(poster.source, poster.externalId))
             : null,
+        onStatusPressed: () => showEditSheetForTitle(
+          context,
+          ref,
+          source: poster.source,
+          externalId: poster.externalId,
+        ),
         footer: progress == null ? null : _ProgressFooter(progress: progress),
       ),
     );
