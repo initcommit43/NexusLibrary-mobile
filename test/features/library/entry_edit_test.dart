@@ -4,29 +4,32 @@ import 'package:nexus_library/src/core/domain/progress_unit.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/domain/tracking_status.dart';
 import 'package:nexus_library/src/features/library/domain/entry_edit.dart';
+import 'package:nexus_library/src/features/library/domain/entry_subject.dart';
 import 'package:nexus_library/src/features/library/domain/tracked_item.dart';
 
-TrackedItem _entry({
+EntrySubject _entry({
   int? rating = 85,
   int? progressCurrent = 16,
   int? progressMax = 28,
   ProgressUnit? unit = ProgressUnit.episodes,
   DateTime? startedAt,
   String? notes,
-}) => TrackedItem(
-  id: 7,
-  mediaType: MediaType.anime,
-  source: Source.anilist,
-  externalId: '7',
-  title: 'Frieren',
-  status: TrackingStatus.inProgress,
-  isFavourite: false,
-  rating: rating,
-  progressCurrent: progressCurrent,
-  progressMax: progressMax,
-  progressUnit: unit,
-  startedAt: startedAt,
-  notes: notes,
+}) => EntrySubject.tracked(
+  TrackedItem(
+    id: 7,
+    mediaType: MediaType.anime,
+    source: Source.anilist,
+    externalId: '7',
+    title: 'Frieren',
+    status: TrackingStatus.inProgress,
+    isFavourite: false,
+    rating: rating,
+    progressCurrent: progressCurrent,
+    progressMax: progressMax,
+    progressUnit: unit,
+    startedAt: startedAt,
+    notes: notes,
+  ),
 );
 
 void main() {

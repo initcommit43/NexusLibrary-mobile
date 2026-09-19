@@ -2,8 +2,9 @@ import 'dart:math' as math;
 
 import '../../../core/domain/progress_unit.dart';
 import '../../../core/domain/tracking_status.dart';
+import 'entry_subject.dart';
 import 'entry_update.dart';
-import 'tracked_item.dart';
+import 'track_request.dart';
 
 // The rules behind the edit sheet's fields, kept apart from the widgets so they can be tested
 // without pumping a sheet. A score is out of ten with one decimal, as the web shows it, and a
@@ -19,7 +20,7 @@ String scoreText(int? rating) => rating == null ? '' : (rating / 10).toStringAsF
 /// An emptied field also keeps the stored rating: the server reads a missing value as
 /// "unchanged", so there is no way to send "no rating" and pretending otherwise would lose it
 /// silently on the next load.
-int? readRating(String text, TrackedItem entry) {
+int? readRating(String text, EntrySubject entry) {
   if (text == scoreText(entry.rating)) return entry.rating;
   final score = _number(text);
   if (score == null) return entry.rating;
@@ -38,7 +39,7 @@ String progressText(int? current, ProgressUnit? unit) {
 ///
 /// Compared against the field's starting text first, because hours round to one decimal and
 /// reading 100 minutes back as "1.7" hours would otherwise save 102 without anyone asking.
-int? readProgress(String text, TrackedItem entry) {
+int? readProgress(String text, EntrySubject entry) {
   final unit = entry.progressUnit;
   if (text == progressText(entry.progressCurrent, unit)) return entry.progressCurrent;
   final value = _number(text);
@@ -58,7 +59,7 @@ String progressLabel(ProgressUnit? unit) => switch (unit) {
 
 /// The longest value the progress stepper walks up to, in the unit the field shows, or null
 /// when the title has no known length.
-double? progressLimit(TrackedItem entry) {
+double? progressLimit(EntrySubject entry) {
   final max = entry.progressMax;
   if (max == null || max <= 0) return null;
   return entry.progressUnit == ProgressUnit.minutes ? max / _minutesPerHour : max.toDouble();
@@ -87,7 +88,7 @@ String stepText(String text, double step, {required int decimals, double? limit}
 /// end, but treats a status sent in the same request as the reader overruling that — so
 /// resending the one that was already there would switch the rule off for every save.
 EntryUpdate? entryChanges(
-  TrackedItem entry, {
+  EntrySubject entry, {
   required TrackingStatus status,
   required int? rating,
   required int? progressCurrent,
@@ -105,6 +106,30 @@ EntryUpdate? entryChanges(
   );
   return change.toJson().isEmpty ? null : change;
 }
+
+/// The whole of what the sheet holds, as the request that first puts a title in the library.
+///
+/// Nothing is diffed here, unlike [entryChanges]: there is no stored row to compare against,
+/// so every field the reader filled in goes with the title on the way in.
+TrackRequest trackRequestFor(
+  EntrySubject subject, {
+  required TrackingStatus status,
+  required int? rating,
+  required int? progressCurrent,
+  required DateTime? startedAt,
+  required DateTime? finishedAt,
+  required String notes,
+}) => TrackRequest(
+  source: subject.source,
+  externalId: subject.externalId,
+  status: status,
+  rating: rating,
+  progressCurrent: progressCurrent,
+  progressUnit: subject.progressUnit,
+  startedAt: startedAt,
+  finishedAt: finishedAt,
+  notes: notes.isEmpty ? null : notes,
+);
 
 /// Commas are accepted as the decimal mark: a German keyboard offers nothing else.
 double? _number(String text) => double.tryParse(text.trim().replaceAll(',', '.'));

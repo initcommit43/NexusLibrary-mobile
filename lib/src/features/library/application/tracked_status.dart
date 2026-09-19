@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/domain/source.dart';
 import '../../../core/domain/tracking_status.dart';
+import '../domain/tracked_item.dart';
 import 'library_controller.dart';
 
 part 'tracked_status.g.dart';
@@ -17,9 +18,17 @@ part 'tracked_status.g.dart';
 /// Null while the library is still loading too: a cover without a badge is the honest thing
 /// to draw before the answer is known.
 @riverpod
-TrackingStatus? trackedStatus(Ref ref, Source source, String externalId) => ref
+TrackingStatus? trackedStatus(Ref ref, Source source, String externalId) =>
+    ref.watch(trackedEntryProvider(source, externalId))?.status;
+
+/// The reader's whole entry for a title, or null when it is not in their library.
+///
+/// What a cover's status menu opens the edit sheet with. Kept apart from [trackedStatus] so a
+/// cover still rebuilds only when its badge changes: this one answers differently for every
+/// edit to the entry, and a shelf of covers should not redraw because a note was typed.
+@riverpod
+TrackedItem? trackedEntry(Ref ref, Source source, String externalId) => ref
     .watch(libraryProvider)
     .value
     ?.where((entry) => entry.source == source && entry.externalId == externalId)
-    .firstOrNull
-    ?.status;
+    .firstOrNull;

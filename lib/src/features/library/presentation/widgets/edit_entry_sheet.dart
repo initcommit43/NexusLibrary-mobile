@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/domain/media_type.dart';
 import '../../../../core/domain/progress_unit.dart';
+import '../../../../core/domain/source.dart';
 import '../../../../core/domain/tracking_status.dart';
 import '../../../../core/network/api_failure.dart';
 import '../../../../core/theme/nexus_colors.dart';
@@ -15,14 +17,19 @@ import '../../../../core/ui/date_wheel.dart';
 import '../../../../core/ui/inset_card.dart';
 import '../../../home/domain/nexus_module.dart';
 import '../../application/library_controller.dart';
+import '../../application/tracked_status.dart';
 import '../../domain/entry_edit.dart';
+import '../../domain/entry_subject.dart';
 import '../../domain/tracked_item.dart';
 
 /// Opens the sheet for editing one entry in the reader's library.
 ///
 /// Nothing is written until the checkmark: closing the sheet any other way leaves the entry as
 /// it was. Delete is the exception, and acts at once.
-Future<void> showEditEntrySheet(BuildContext context, {required TrackedItem entry}) {
+Future<void> showEditEntrySheet(BuildContext context, {required TrackedItem entry}) =>
+    _showSheet(context, EntrySubject.tracked(entry));
+
+Future<void> _showSheet(BuildContext context, EntrySubject subject) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -33,7 +40,35 @@ Future<void> showEditEntrySheet(BuildContext context, {required TrackedItem entr
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(_sheetRadius)),
     ),
-    builder: (_) => EditEntrySheet(entry: entry),
+    builder: (_) => EditEntrySheet(subject: subject),
+  );
+}
+
+/// Opens the sheet from a cover's status menu, which knows the title but not the entry.
+///
+/// The same sheet either way: on a title already in the library it opens on that entry, and on
+/// one that is not it opens empty, where saving is what adds it.
+Future<void> showEditSheetForTitle(
+  BuildContext context,
+  WidgetRef ref, {
+  required Source source,
+  required String externalId,
+  MediaType? mediaType,
+  int? progressMax,
+  ProgressUnit? progressUnit,
+}) {
+  final entry = ref.read(trackedEntryProvider(source, externalId));
+  return _showSheet(
+    context,
+    entry != null
+        ? EntrySubject.tracked(entry)
+        : EntrySubject.untracked(
+            source: source,
+            externalId: externalId,
+            mediaType: mediaType,
+            progressMax: progressMax,
+            progressUnit: progressUnit,
+          ),
   );
 }
 
@@ -72,27 +107,27 @@ IconData? _statusIcon(TrackingStatus status) => switch (status) {
 };
 
 class EditEntrySheet extends ConsumerStatefulWidget {
-  const EditEntrySheet({required this.entry, super.key});
+  const EditEntrySheet({required this.subject, super.key});
 
-  final TrackedItem entry;
+  final EntrySubject subject;
 
   @override
   ConsumerState<EditEntrySheet> createState() => _EditEntrySheetState();
 }
 
 class _EditEntrySheetState extends ConsumerState<EditEntrySheet> {
-  late TrackingStatus _status = widget.entry.status;
+  late TrackingStatus _status = widget.subject.status;
   late final TextEditingController _score = TextEditingController(
-    text: scoreText(widget.entry.rating),
+    text: scoreText(widget.subject.rating),
   );
   late final TextEditingController _progress = TextEditingController(
-    text: progressText(widget.entry.progressCurrent, widget.entry.progressUnit),
+    text: progressText(widget.subject.progressCurrent, widget.subject.progressUnit),
   );
   late final TextEditingController _notes = TextEditingController(
-    text: widget.entry.notes ?? '',
+    text: widget.subject.notes ?? '',
   );
-  late DateTime? _startedAt = widget.entry.startedAt;
-  late DateTime? _finishedAt = widget.entry.finishedAt;
+  late DateTime? _startedAt = widget.subject.startedAt;
+  late DateTime? _finishedAt = widget.subject.finishedAt;
 
   bool _busy = false;
 
@@ -105,12 +140,33 @@ class _EditEntrySheetState extends ConsumerState<EditEntrySheet> {
   }
 
   Future<void> _save() async {
-    final entry = widget.entry;
+    final subject = widget.subject;
+    final rating = readRating(_score.text, subject);
+    final progressCurrent = readProgress(_progress.text, subject);
+    final id = subject.id;
+
+    if (id == null) {
+      final request = trackRequestFor(
+        subject,
+        status: _status,
+        rating: rating,
+        progressCurrent: progressCurrent,
+        startedAt: _startedAt,
+        finishedAt: _finishedAt,
+        notes: _notes.text,
+      );
+      await _write(
+        () => ref.read(libraryProvider.notifier).track(request),
+        failureTitle: 'Could not add that',
+      );
+      return;
+    }
+
     final change = entryChanges(
-      entry,
+      subject,
       status: _status,
-      rating: readRating(_score.text, entry),
-      progressCurrent: readProgress(_progress.text, entry),
+      rating: rating,
+      progressCurrent: progressCurrent,
       startedAt: _startedAt,
       finishedAt: _finishedAt,
       notes: _notes.text,
@@ -121,13 +177,13 @@ class _EditEntrySheetState extends ConsumerState<EditEntrySheet> {
     }
 
     await _write(
-      () => ref.read(libraryProvider.notifier).edit(entry.id, change),
+      () => ref.read(libraryProvider.notifier).edit(id, change),
       failureTitle: 'Could not save that',
     );
   }
 
   Future<void> _delete() => _write(
-    () => ref.read(libraryProvider.notifier).remove(widget.entry.id),
+    () => ref.read(libraryProvider.notifier).remove(widget.subject.id!),
     failureTitle: 'Could not remove that',
   );
 
@@ -185,7 +241,7 @@ class _EditEntrySheetState extends ConsumerState<EditEntrySheet> {
     // library nothing else is watching could be disposed while the request is still out.
     ref.listen(libraryProvider, (_, _) {});
 
-    final entry = widget.entry;
+    final entry = widget.subject;
     final minutes = entry.progressUnit == ProgressUnit.minutes;
 
     return GestureDetector(
@@ -293,10 +349,13 @@ class _EditEntrySheetState extends ConsumerState<EditEntrySheet> {
                 const SizedBox(height: NexusSpacing.xs),
                 InsetCard(children: <Widget>[_NotesField(controller: _notes)]),
                 const SizedBox(height: NexusSpacing.xs),
-                const SizedBox(height: NexusSpacing.xs),
-                InsetCard(
-                  children: <Widget>[_DeleteRow(onPressed: _delete)],
-                ),
+                // Nothing to remove from a library the title is not in yet.
+                if (entry.isTracked) ...<Widget>[
+                  const SizedBox(height: NexusSpacing.xs),
+                  InsetCard(
+                    children: <Widget>[_DeleteRow(onPressed: _delete)],
+                  ),
+                ],
               ],
             ),
           ),
@@ -375,7 +434,7 @@ class _SectionLabel extends StatelessWidget {
 class _StatusRow extends StatelessWidget {
   const _StatusRow({required this.entry, required this.status, required this.onChanged});
 
-  final TrackedItem entry;
+  final EntrySubject entry;
   final TrackingStatus status;
   final ValueChanged<TrackingStatus> onChanged;
 
