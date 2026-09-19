@@ -17,6 +17,9 @@ Future<void> openMedia(
   pathParameters: <String, String>{'source': source.wire, 'externalId': externalId},
 );
 
+/// Opens the catalogue search over whatever is on screen.
+Future<void> openSearch(BuildContext context) => context.pushNamed<void>(AppRoute.search.name);
+
 /// Opens a studio's page over whatever is on screen.
 Future<void> openStudio(BuildContext context, {required Source source, required String studioId}) =>
     context.pushNamed<void>(

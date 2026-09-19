@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
 import 'package:nexus_library/src/features/browse/presentation/browse_screen.dart';
+import 'package:nexus_library/src/features/search/presentation/search_screen.dart';
 import 'package:nexus_library/src/features/home/presentation/home_screen.dart';
 import 'package:nexus_library/src/features/profile/presentation/profile_screen.dart';
 import 'package:nexus_library/src/routing/splash_screen.dart';
@@ -152,6 +154,22 @@ void main() {
 
       expect(find.byType(BrowseScreen), findsOneWidget);
       expect(tester.widget<NexusTabBar>(find.byType(NexusTabBar)).current, 2);
+    });
+
+    testWidgets('opens search from the button beside the tabs', (tester) async {
+      await launch(tester);
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(CupertinoIcons.search));
+      // Pumped rather than settled: the screen spins while the module loads, and a spinner
+      // never goes quiet.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(SearchScreen), findsOneWidget);
+      // Over the tabs rather than one of them, so the tab underneath is still where it was.
+      expect(tester.widget<NexusTabBar>(find.byType(NexusTabBar)).current, 0);
     });
 
     testWidgets('still reaches profile from the last tab', (tester) async {

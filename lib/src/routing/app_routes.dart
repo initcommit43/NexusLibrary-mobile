@@ -22,6 +22,10 @@ enum AppRoute {
   /// The catalog to wander through: the counterpart to searching it.
   browse('/browse'),
 
+  /// Searching the catalogue by name. Opened from the bar rather than a tab: it is a question
+  /// asked from wherever the reader already is, and it closes back onto it.
+  search('/search'),
+
   /// Who the reader is, and the way into settings.
   profile('/profile'),
 

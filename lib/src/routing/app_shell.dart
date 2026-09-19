@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/ui/nexus_tab_bar.dart';
+import 'detail_routes.dart';
 
 /// The four destinations, and the bar that floats over them.
 ///
@@ -44,6 +45,7 @@ class AppShell extends StatelessWidget {
                   index,
                   initialLocation: index == navigationShell.currentIndex,
                 ),
+                onSearch: () => openSearch(context),
               ),
             ),
           ),
