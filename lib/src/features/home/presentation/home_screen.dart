@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../routing/detail_routes.dart';
 import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
@@ -119,7 +120,21 @@ class _Shelves extends StatelessWidget {
     return SliverList.separated(
       itemCount: shelves.length,
       separatorBuilder: (context, index) => const SizedBox(height: NexusSpacing.lg),
-      itemBuilder: (context, index) => ShelfCarousel(shelf: shelves[index]),
+      itemBuilder: (context, index) {
+        final shelf = shelves[index];
+        final mediaType = shelf.mediaType;
+        return ShelfCarousel(
+          shelf: shelf,
+          onSeeAll: mediaType == null
+              ? null
+              : () => openShelf(
+                  context,
+                  mediaType: mediaType,
+                  shelfId: shelf.key,
+                  label: shelf.label,
+                ),
+        );
+      },
     );
   }
 }

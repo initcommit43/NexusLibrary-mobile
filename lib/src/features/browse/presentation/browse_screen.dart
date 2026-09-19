@@ -354,6 +354,12 @@ class _Shelf extends ConsumerWidget {
       return RankedShelf(label: shelf.label, results: results);
     }
     return ShelfCarousel(
+      onSeeAll: () => openShelf(
+        context,
+        mediaType: mediaType,
+        shelfId: shelf.id,
+        label: shelf.label,
+      ),
       shelf: HomeShelf(
         key: shelf.id,
         label: shelf.label,

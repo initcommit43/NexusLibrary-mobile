@@ -150,6 +150,7 @@ Future<List<HomeShelf>> _catalogue(Ref ref, NexusModule module) async {
         HomeShelf(
           key: row.id,
           label: module.namesTypes ? '${row.label} ${row.typeLabel}' : row.label,
+          mediaType: mediaType,
           posters: page.items
               .map(
                 (item) => HomePoster(

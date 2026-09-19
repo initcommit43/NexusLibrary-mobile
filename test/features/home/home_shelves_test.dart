@@ -313,6 +313,18 @@ void main() {
     expect(catalogue.first.posters.single.source, Source.anilist);
   });
 
+  test('only the catalogue rows know which shelf See all would open', () async {
+    container = containerFor(<TrackedItem>[
+      _entry(1, title: 'Just watching', progressCurrent: 18),
+    ]);
+
+    final shelves = await container.read(homeShelvesProvider.future);
+
+    // The reader's own shelves are their library, which the tab already reaches.
+    expect(shelves.where((s) => s.wraps).every((s) => s.mediaType == null), isTrue);
+    expect(shelves.where((s) => !s.wraps).every((s) => s.mediaType != null), isTrue);
+  });
+
   test('airing and watching covers carry no badge; the other shelves keep theirs', () async {
     container = containerFor(<TrackedItem>[
       _entry(1, title: 'Counting down', airsIn: const Duration(hours: 3), progressCurrent: 9),

@@ -156,6 +156,13 @@ void main() {
     expect(find.text('Newly added'), findsNothing);
   });
 
+  testWidgets('every carousel offers a way to the whole shelf', (tester) async {
+    await pump(tester);
+
+    // One per carousel: the ranked list is already the whole shelf and offers none.
+    expect(find.text('See all'), findsWidgets);
+  });
+
   testWidgets('reads the top 100 down as a ranked list, five places deep', (tester) async {
     await pump(tester);
     await tester.scrollUntilVisible(

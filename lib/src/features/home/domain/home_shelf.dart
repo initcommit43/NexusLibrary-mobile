@@ -1,3 +1,4 @@
+import '../../../core/domain/media_type.dart';
 import '../../../core/domain/progress_unit.dart';
 import '../../../core/domain/source.dart';
 import '../../catalog/domain/search_result.dart';
@@ -92,12 +93,17 @@ class HomeShelf {
     required this.key,
     required this.label,
     required this.posters,
+    this.mediaType,
     this.wraps = false,
   });
 
   final String key;
   final String label;
   final List<HomePoster> posters;
+
+  /// Set on a catalogue row, whose whole length can be asked for by [key]. Null on the
+  /// reader's own shelves: those are their library, and the way through is the library.
+  final MediaType? mediaType;
 
   /// Laid out as a grid showing every title rather than a sideways carousel. The reader's own
   /// shelves wrap: what they are partway through is the point of the page, and a title cut
