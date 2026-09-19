@@ -13,6 +13,7 @@ import '../features/library/presentation/library_screen.dart';
 import '../features/media/presentation/media_detail_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/browse/presentation/shelf_screen.dart';
 import '../features/search/presentation/search_screen.dart';
 import '../features/studio/presentation/studio_screen.dart';
 import 'app_shell.dart';
@@ -151,6 +152,18 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.search.path,
         name: AppRoute.search.name,
         pageBuilder: (context, state) => _swipeable(state, const SearchScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.shelf.path,
+        name: AppRoute.shelf.name,
+        pageBuilder: (context, state) => _swipeable(
+          state,
+          ShelfScreen(
+            mediaType: mediaTypeFromPath(state.pathParameters['mediaType']),
+            shelfId: state.pathParameters['shelf']!,
+            label: state.uri.queryParameters['label'] ?? '',
+          ),
+        ),
       ),
       // Above the shell rather than inside a branch: a title is reached from every tab, and the
       // tab it was opened from should still be there, as it was, when it is swiped away.

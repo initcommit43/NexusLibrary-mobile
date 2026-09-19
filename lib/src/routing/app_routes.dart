@@ -26,6 +26,9 @@ enum AppRoute {
   /// asked from wherever the reader already is, and it closes back onto it.
   search('/search'),
 
+  /// One catalogue shelf at its full length. Open with `openShelf`.
+  shelf('/shelf/:mediaType/:shelf'),
+
   /// Who the reader is, and the way into settings.
   profile('/profile'),
 
