@@ -299,4 +299,71 @@ void main() {
       await expectLater(built.api.logoutEverywhere(), throwsA(isA<NetworkFailure>()));
     });
   });
+
+  group('password reset', () {
+    test('identifies itself as native, which is what excuses the bot check', () async {
+      final built = _build((_) => ResponseBody.fromString('', 204));
+
+      await built.api.forgotPassword('reader@example.com');
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      // Optional on this endpoint and absent reads as WEB, so leaving it out would ask for a
+      // token this app cannot produce.
+      expect(sent['client'], 'NATIVE');
+      expect(sent['email'], 'reader@example.com');
+    });
+
+    test('says nothing about an address that has no account', () async {
+      // The server answers 204 for a stranger's address exactly as it does for a real one.
+      final built = _build((_) => ResponseBody.fromString('', 204));
+
+      await expectLater(built.api.forgotPassword('nobody@example.com'), completes);
+    });
+
+    test('is silent when the address is over its cap, rather than failing', () async {
+      final built = _build((_) => ResponseBody.fromString('', 204));
+
+      await expectLater(built.api.forgotPassword('reader@example.com'), completes);
+      expect(built.adapter.received.single.path, '/auth/forgot-password');
+    });
+
+    test('sends the mailed token and the new password', () async {
+      final built = _build((_) => ResponseBody.fromString('', 204));
+
+      await built.api.resetPassword(token: 'mailed-token', password: 'correct-horse-battery');
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(built.adapter.received.single.path, '/auth/reset-password');
+      expect(sent, <String, dynamic>{
+        'token': 'mailed-token',
+        'password': 'correct-horse-battery',
+      });
+    });
+
+    test('reports a spent or unknown token', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{'message': 'That link has expired.'}, status: 400),
+      );
+
+      await expectLater(
+        built.api.resetPassword(token: 'spent', password: 'correct-horse-battery'),
+        throwsA(
+          isA<ServerFailure>().having((f) => f.message, 'message', 'That link has expired.'),
+        ),
+      );
+    });
+  });
+
+  group('verification', () {
+    test('asks for another confirmation link by address', () async {
+      final built = _build((_) => ResponseBody.fromString('', 204));
+
+      await built.api.resendVerification('reader@example.com');
+
+      expect(built.adapter.received.single.path, '/auth/verify-email/resend');
+      expect(built.adapter.received.single.data, <String, dynamic>{
+        'email': 'reader@example.com',
+      });
+    });
+  });
 }

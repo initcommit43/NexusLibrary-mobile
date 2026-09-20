@@ -71,6 +71,41 @@ class AuthApi {
     }
   }
 
+  /// Asks for a password reset link.
+  ///
+  /// Answers 204 whatever happened: no account, a real account, and an address already over
+  /// its cap of five links an hour are deliberately indistinguishable. So there is nothing to
+  /// return, and whatever is shown afterwards must never imply the address was found.
+  ///
+  /// `client` is sent explicitly because it is *optional* on this endpoint, unlike login and
+  /// register, and an absent one is read as `WEB` — the strict path, which demands a Turnstile
+  /// token no native client can produce.
+  Future<void> forgotPassword(String email) async {
+    try {
+      await _dio.post<void>(
+        '/auth/forgot-password',
+        data: <String, dynamic>{'email': email, 'client': nativeClient},
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.from(error);
+    }
+  }
+
+  /// Sets a new password from a mailed token.
+  ///
+  /// Opens no session on purpose — the reader signs in with the new password afterwards — and
+  /// ends every other session the account has, which is the point of resetting one.
+  Future<void> resetPassword({required String token, required String password}) async {
+    try {
+      await _dio.post<void>(
+        '/auth/reset-password',
+        data: <String, dynamic>{'token': token, 'password': password},
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.from(error);
+    }
+  }
+
   /// Trades the stored token for its successor. The old one is retired server-side by this
   /// call, so the result must be persisted before anything else uses the session.
   Future<AuthSession> refresh(String refreshToken) {
