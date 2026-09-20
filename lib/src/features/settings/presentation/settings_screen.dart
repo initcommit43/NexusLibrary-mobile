@@ -12,10 +12,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/domain/media_type.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/theme/nexus_colors.dart';
-import '../../../core/theme/nexus_palette.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
+import 'widgets/settings_row.dart';
 import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../home/domain/nexus_module.dart';
@@ -69,7 +69,20 @@ class SettingsScreen extends ConsumerWidget {
                   children: <Widget>[
                     // The one thing here that wants a screen of its own: an order is
                     // rearranged by dragging. Not built yet.
-                    _Row(label: 'Rearrange your rows', trailing: _Chevron()),
+                    SettingsRow(label: 'Rearrange your rows', trailing: SettingsChevron()),
+                  ],
+                ),
+              ),
+              const SizedBox(height: NexusSpacing.lg),
+              _Section(
+                label: 'Content',
+                child: InsetCard(
+                  children: <Widget>[
+                    SettingsRow(
+                      label: 'Mature content',
+                      trailing: const SettingsChevron(),
+                      onPressed: () => context.pushNamed(AppRoute.matureContent.name),
+                    ),
                   ],
                 ),
               ),
@@ -130,7 +143,7 @@ class _Modules extends ConsumerWidget {
       child: InsetCard(
         children: <Widget>[
           for (final type in _media)
-            _Row(
+            SettingsRow(
               label: type.label,
               // A switch per medium rather than per module: the deployment stores which
               // media types are off, and wanting anime but not manga is an ordinary case.
@@ -158,22 +171,27 @@ class _Account extends ConsumerWidget {
       label: 'Account',
       child: InsetCard(
         children: <Widget>[
-          _Row(
+          SettingsRow(
             label: 'Username and email',
-            trailing: const _Chevron(),
+            trailing: const SettingsChevron(),
             onPressed: () => context.pushNamed(AppRoute.profileEdit.name),
           ),
-          _Row(
+          SettingsRow(
             label: 'Password',
-            trailing: const _Chevron(),
+            trailing: const SettingsChevron(),
             onPressed: () => context.pushNamed(AppRoute.passwordEdit.name),
           ),
           const _ExportRow(),
-          _Row(
+          SettingsRow(
             label: 'Sign out',
             onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
           ),
-          _Row(
+          SettingsRow(
+            label: 'Clear your library',
+            destructive: true,
+            onPressed: () => context.pushNamed(AppRoute.clearLibrary.name),
+          ),
+          SettingsRow(
             label: 'Delete account',
             destructive: true,
             // The router sends them to sign-in once the session goes, so there is nothing
@@ -243,11 +261,11 @@ class _ExportRowState extends ConsumerState<_ExportRow> {
   );
 
   @override
-  Widget build(BuildContext context) => _Row(
+  Widget build(BuildContext context) => SettingsRow(
     label: 'Export your data',
     onPressed: _working ? null : _export,
     // Drawn at the chevron's own size, so the row does not resize under the thumb.
-    trailing: _working ? const CupertinoActivityIndicator(radius: 7) : const _Chevron(),
+    trailing: _working ? const CupertinoActivityIndicator(radius: 7) : const SettingsChevron(),
   );
 }
 
@@ -262,7 +280,7 @@ class _Appearance extends ConsumerWidget {
       label: 'Appearance',
       child: InsetCard(
         children: <Widget>[
-          _Row(
+          SettingsRow(
             label: 'Dark mode',
             // A switch has two positions where the app has three states. Off means light
             // rather than "follow the OS", so touching this settles the question for good.
@@ -281,54 +299,3 @@ class _Appearance extends ConsumerWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.label,
-    this.trailing,
-    this.onPressed,
-    this.destructive = false,
-  });
-
-  final String label;
-  final Widget? trailing;
-  final VoidCallback? onPressed;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = NexusColors.of(context);
-
-    return InkWell(
-      onTap: onPressed,
-      child: SizedBox(
-        height: 52,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.md),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text(
-                label,
-                style: NexusType.bodyMd.copyWith(
-                  color: destructive ? NexusPalette.warning : colours.headingText,
-                ),
-              ),
-              ?trailing,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Chevron extends StatelessWidget {
-  const _Chevron();
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    CupertinoIcons.chevron_forward,
-    size: 14,
-    color: NexusColors.of(context).metaText,
-  );
-}

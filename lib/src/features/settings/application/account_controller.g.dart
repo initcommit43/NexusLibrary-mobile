@@ -71,7 +71,7 @@ final class AccountControllerProvider
   }
 }
 
-String _$accountControllerHash() => r'497b81e579ed3594cca5fda363b2b66d9f64d0fa';
+String _$accountControllerHash() => r'c931c3c0e4a065cfebeff16dccfe8cbe5f55b66d';
 
 /// What the reader can do to their own account.
 ///

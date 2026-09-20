@@ -1,7 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../auth/application/auth_controller.dart';
+import '../../../core/domain/media_type.dart';
 import '../data/settings_api.dart';
+import '../domain/cleared_library.dart';
 import '../domain/profile_update.dart';
 
 part 'account_controller.g.dart';
@@ -39,6 +41,11 @@ class AccountController extends _$AccountController {
         .changePassword(currentPassword: currentPassword, newPassword: newPassword);
     await auth.adoptSession(session);
   }
+
+  /// Removes the entries on the chosen shelves. Answers with what went, because the count is
+  /// the server's and the screen has no way to work it out.
+  Future<ClearedLibrary> clearLibrary(List<MediaType> mediaTypes) =>
+      ref.read(settingsApiProvider).clearLibrary(mediaTypes);
 
   /// Everything the deployment holds about this reader, for them to keep.
   Future<Map<String, dynamic>> export() => ref.read(settingsApiProvider).exportAccount();

@@ -14,6 +14,9 @@ import '../features/home/presentation/module_picker_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/media/presentation/media_detail_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/settings/presentation/clear_library_screen.dart';
+import '../features/settings/presentation/date_of_birth_screen.dart';
+import '../features/settings/presentation/mature_content_screen.dart';
 import '../features/settings/presentation/password_edit_screen.dart';
 import '../features/settings/presentation/profile_edit_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -188,6 +191,21 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.passwordEdit.path,
         name: AppRoute.passwordEdit.name,
         pageBuilder: (context, state) => _swipeable(state, const PasswordEditScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.matureContent.path,
+        name: AppRoute.matureContent.name,
+        pageBuilder: (context, state) => _swipeable(state, const MatureContentScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.dateOfBirth.path,
+        name: AppRoute.dateOfBirth.name,
+        pageBuilder: (context, state) => _swipeable(state, const DateOfBirthScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.clearLibrary.path,
+        name: AppRoute.clearLibrary.name,
+        pageBuilder: (context, state) => _swipeable(state, const ClearLibraryScreen()),
       ),
       GoRoute(
         path: AppRoute.search.path,

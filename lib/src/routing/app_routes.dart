@@ -44,6 +44,15 @@ enum AppRoute {
   /// A new password, which ends every other session the old one could have reached.
   passwordEdit('/settings/password'),
 
+  /// What the reader may see of titles their source marked 18+.
+  matureContent('/settings/mature-content'),
+
+  /// Declared once, and never editable afterwards.
+  dateOfBirth('/settings/date-of-birth'),
+
+  /// Deletes the entries on the shelves the reader chooses.
+  clearLibrary('/settings/clear-library'),
+
   /// One title, tracked or not. Keyed by the catalogue rather than by an entry, so following a
   /// relation reaches a title nobody tracks yet. Open with `openMedia`.
   media('/media/:source/:externalId'),
