@@ -32,6 +32,9 @@ enum AppRoute {
   /// Who the reader is, and the way into settings.
   profile('/profile'),
 
+  /// Asks for a link to set a new password. Reachable only while signed out.
+  forgotPassword('/forgot-password'),
+
   /// The documents a reader has to accept again before the app will let them past.
   agreements('/agreements'),
 

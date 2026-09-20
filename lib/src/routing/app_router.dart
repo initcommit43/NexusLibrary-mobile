@@ -6,6 +6,7 @@ import '../features/auth/application/auth_controller.dart';
 import '../features/auth/application/outstanding_agreements.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/browse/presentation/browse_screen.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/outstanding_agreements_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
@@ -86,8 +87,12 @@ GoRouter appRouter(Ref ref) {
         return location == AppRoute.splash.path ? null : AppRoute.splash.path;
       }
 
+      // Every screen a person with no session is allowed to reach. Forgetting a password is
+      // one of them: someone who cannot sign in cannot be asked to sign in first.
       final signingIn =
-          location == AppRoute.signIn.path || location == AppRoute.register.path;
+          location == AppRoute.signIn.path ||
+          location == AppRoute.register.path ||
+          location == AppRoute.forgotPassword.path;
       if (!gate.signedIn) {
         return signingIn ? null : AppRoute.signIn.path;
       }
@@ -170,6 +175,11 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.activity.path,
         name: AppRoute.activity.name,
         pageBuilder: (context, state) => _swipeable(state, const ActivityScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.forgotPassword.path,
+        name: AppRoute.forgotPassword.name,
+        pageBuilder: (context, state) => _swipeable(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
         path: AppRoute.agreements.path,

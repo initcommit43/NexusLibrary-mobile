@@ -151,9 +151,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         const SizedBox(height: NexusSpacing.lg),
         PrimaryButton(label: 'Sign in', busy: auth.isLoading, onPressed: _submit),
         const SizedBox(height: NexusSpacing.xs),
-        // Belongs beside the password it is about. The reset flow is not built yet, so this
-        // leads nowhere until it is.
-        AuthFooterLink(action: 'Forgot password?', onPressed: () {}),
+        // Belongs beside the password it is about.
+        AuthFooterLink(
+          action: 'Forgot password?',
+          onPressed: () => context.pushNamed(AppRoute.forgotPassword.name),
+        ),
       ],
     );
   }
