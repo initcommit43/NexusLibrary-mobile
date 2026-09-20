@@ -35,6 +35,9 @@ enum AppRoute {
   /// Everything v1 lets a reader change.
   settings('/settings'),
 
+  /// The name on the account and the address it is reached at.
+  profileEdit('/settings/profile'),
+
   /// One title, tracked or not. Keyed by the catalogue rather than by an entry, so following a
   /// relation reaches a title nobody tracks yet. Open with `openMedia`.
   media('/media/:source/:externalId'),

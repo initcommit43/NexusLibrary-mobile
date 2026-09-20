@@ -65,8 +65,13 @@ class FakeSettingsApi implements SettingsApi {
   /// The banner the web chose, or null for a reader who never chose one.
   ProfileBanner? banner;
 
+  /// What each profile edit actually sent. Both fields are optional and an omitted one is
+  /// left alone, so which of them arrived is the whole behaviour worth asserting.
+  final List<ProfileUpdate> profileUpdates = <ProfileUpdate>[];
+
   @override
   Future<AuthUser> updateProfile(ProfileUpdate update) async {
+    profileUpdates.add(update);
     _refuseIfAsked();
     return renamedReader;
   }

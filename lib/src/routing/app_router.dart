@@ -12,6 +12,7 @@ import '../features/home/presentation/module_picker_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/media/presentation/media_detail_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/settings/presentation/profile_edit_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/browse/presentation/shelf_screen.dart';
 import '../features/search/presentation/search_screen.dart';
@@ -147,6 +148,11 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.settings.path,
         name: AppRoute.settings.name,
         pageBuilder: (context, state) => _swipeable(state, const SettingsScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.profileEdit.path,
+        name: AppRoute.profileEdit.name,
+        pageBuilder: (context, state) => _swipeable(state, const ProfileEditScreen()),
       ),
       GoRoute(
         path: AppRoute.search.path,

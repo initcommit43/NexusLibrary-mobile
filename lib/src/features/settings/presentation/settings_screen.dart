@@ -16,6 +16,7 @@ import '../../../core/theme/nexus_palette.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
+import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../home/domain/nexus_module.dart';
 import '../../home/presentation/widgets/glass_button.dart';
@@ -162,6 +163,11 @@ class _Account extends ConsumerWidget {
       label: 'Account',
       child: InsetCard(
         children: <Widget>[
+          _Row(
+            label: 'Username and email',
+            trailing: const _Chevron(),
+            onPressed: () => context.pushNamed(AppRoute.profileEdit.name),
+          ),
           const _ExportRow(),
           _Row(
             label: 'Sign out',
