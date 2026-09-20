@@ -60,12 +60,18 @@ dev_dependencies:
   # Carries the in-memory store behind SharedPreferencesAsync, so a test needs no platform
   # channel. Already present transitively; named here because the tests import it directly.
   shared_preferences_platform_interface: 2.4.2
+  # Generates the launcher icons for both platforms from one source, so the twenty-odd sizes
+  # and the two Contents.json files are not hand-maintained. Build-time only.
+  flutter_launcher_icons: 0.14.4
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/fonts/OFL.txt
+    # The mark, drawn as a tile with its own corners: the splash presents it the way a home
+    # screen does, rather than masked by the platform the way the launcher icon is.
+    - assets/icon/app_mark.png
 
   # Bundled rather than fetched. The design system loads Inter from the Google Fonts CDN, which
   # a shipped app cannot depend on: it would put a network round trip in front of the first
@@ -83,3 +89,17 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
+
+# Run with `dart run flutter_launcher_icons` after changing anything here.
+flutter_launcher_icons:
+  # Full bleed and no alpha: iOS masks the icon with its own superellipse, and a square that
+  # brought its own corners would show them outside that mask.
+  image_path: assets/icon/app_icon.png
+  ios: true
+
+  android: true
+  # Android masks an adaptive icon to a safe zone well inside the canvas, so the monogram is
+  # supplied padded and the navy is a flat layer behind it rather than part of the artwork.
+  adaptive_icon_background: "#0B1220"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
+  min_sdk_android: 21
