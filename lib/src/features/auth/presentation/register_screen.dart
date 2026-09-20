@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/ui/inset_card.dart';
+import '../../../core/ui/inset_field.dart';
 import '../../../core/ui/primary_button.dart';
 import '../application/auth_controller.dart';
 import '../domain/agreement.dart';
@@ -82,13 +83,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         AutofillGroup(
           child: InsetCard(
             children: <Widget>[
-              AuthField(
+              InsetField(
                 controller: _email,
                 hint: 'Email',
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const <String>[AutofillHints.email],
               ),
-              AuthField(
+              InsetField(
                 controller: _username,
                 hint: 'Username',
                 autofillHints: const <String>[AutofillHints.newUsername],
@@ -98,13 +99,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 value: _dateOfBirth,
                 onChanged: (date) => setState(() => _dateOfBirth = date),
               ),
-              AuthField(
+              InsetField(
                 controller: _password,
                 hint: 'Password',
                 obscure: true,
                 autofillHints: const <String>[AutofillHints.newPassword],
               ),
-              AuthField(
+              InsetField(
                 controller: _confirm,
                 hint: 'Confirm password',
                 obscure: true,

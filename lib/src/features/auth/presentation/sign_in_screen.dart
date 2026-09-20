@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/ui/inset_card.dart';
+import '../../../core/ui/inset_field.dart';
 import '../../../core/ui/primary_button.dart';
 import '../../../routing/app_routes.dart';
 import '../application/auth_controller.dart';
@@ -56,7 +57,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         AutofillGroup(
           child: InsetCard(
             children: <Widget>[
-              AuthField(
+              InsetField(
                 controller: _login,
                 hint: 'Username or email',
                 // Still the address keyboard: it puts the @ an address needs on the first
@@ -64,7 +65,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const <String>[AutofillHints.username],
               ),
-              AuthField(
+              InsetField(
                 controller: _password,
                 hint: 'Password',
                 obscure: true,
