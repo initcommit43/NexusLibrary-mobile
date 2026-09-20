@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,6 +10,7 @@ import '../../../core/ui/inset_card.dart';
 import '../../../core/ui/primary_button.dart';
 import '../application/auth_controller.dart';
 import '../application/outstanding_agreements.dart';
+import '../../settings/presentation/widgets/settings_row.dart';
 import '../domain/agreement.dart';
 import 'widgets/auth_page.dart';
 
@@ -93,8 +93,9 @@ class _OutstandingAgreementsScreenState
               InsetCard(
                 children: <Widget>[
                   for (final document in documents)
-                    _DocumentRow(
-                      label: _nameOf(document.document),
+                    SettingsRow(
+                      label: document.document.label,
+                      trailing: const SettingsChevron(),
                       onPressed: () => _open(document),
                     ),
                 ],
@@ -119,50 +120,6 @@ class _OutstandingAgreementsScreenState
               AuthFooterLink(
                 action: 'Sign out',
                 onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The reader's name for a document, rather than the wire name the enum carries.
-  static String _nameOf(Agreement document) => switch (document) {
-    Agreement.terms => 'Terms of Service',
-    Agreement.privacy => 'Privacy Policy',
-    Agreement.eula => 'End User Licence Agreement',
-    Agreement.cookies => 'Cookie Policy',
-  };
-}
-
-class _DocumentRow extends StatelessWidget {
-  const _DocumentRow({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = NexusColors.of(context);
-
-    return InkWell(
-      onTap: onPressed,
-      child: SizedBox(
-        height: 52,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.md),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text(
-                label,
-                style: NexusType.bodyMd.copyWith(color: colours.headingText),
-              ),
-              Icon(
-                CupertinoIcons.chevron_forward,
-                size: 14,
-                color: colours.metaText,
               ),
             ],
           ),

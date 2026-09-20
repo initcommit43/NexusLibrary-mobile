@@ -56,6 +56,9 @@ enum AppRoute {
   /// Deletes the entries on the shelves the reader chooses.
   clearLibrary('/settings/clear-library'),
 
+  /// Where the catalogue comes from, and the attributions its licences require.
+  credits('/settings/credits'),
+
   /// One title, tracked or not. Keyed by the catalogue rather than by an entry, so following a
   /// relation reaches a title nobody tracks yet. Open with `openMedia`.
   media('/media/:source/:externalId'),

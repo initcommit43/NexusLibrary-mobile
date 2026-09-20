@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/app.dart';
@@ -82,7 +81,7 @@ void main() {
   testWidgets('holds the splash until the stored token has been tried', (tester) async {
     await launch(tester);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
   });
 
   testWidgets('sends a launch with no session to sign in', (tester) async {

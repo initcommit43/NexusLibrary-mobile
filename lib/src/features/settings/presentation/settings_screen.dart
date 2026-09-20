@@ -8,6 +8,7 @@ import 'package:flutter/cupertino.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/domain/media_type.dart';
 import '../../../core/network/api_failure.dart';
@@ -17,6 +18,7 @@ import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
 import 'widgets/settings_row.dart';
 import '../../../routing/app_routes.dart';
+import '../../auth/application/applicable_agreements.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../home/domain/nexus_module.dart';
 import '../../home/presentation/widgets/glass_button.dart';
@@ -88,6 +90,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: NexusSpacing.lg),
               const _Account(),
+              const SizedBox(height: NexusSpacing.lg),
+              const _Legal(),
               const SizedBox(height: NexusSpacing.lg),
               const _Appearance(),
             ],
@@ -299,3 +303,44 @@ class _Appearance extends ConsumerWidget {
   }
 }
 
+/// The documents the deployment asks this platform to accept, plus where the catalogue came
+/// from.
+///
+/// The list is read from the server rather than written here: which documents apply is scoped
+/// per platform there, so a native build is never offered the cookie policy. Each opens in the
+/// browser, because the API serves a link and not the text — a copy compiled into the build
+/// could drift from the version the account accepted.
+class _Legal extends ConsumerWidget {
+  const _Legal();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final documents = ref.watch(applicableAgreementsProvider).value ?? const [];
+
+    return _Section(
+      label: 'Legal',
+      child: InsetCard(
+        children: <Widget>[
+          for (final document in documents)
+            SettingsRow(
+              label: document.document.label,
+              trailing: const SettingsChevron(),
+              onPressed: () => _open(document.url),
+            ),
+          SettingsRow(
+            label: 'Credits',
+            trailing: const SettingsChevron(),
+            onPressed: () => context.pushNamed(AppRoute.credits.name),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _open(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+}

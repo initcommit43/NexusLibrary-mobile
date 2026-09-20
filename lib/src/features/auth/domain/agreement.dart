@@ -23,6 +23,15 @@ enum Agreement {
 
   /// The name the API uses.
   final String wire;
+
+  /// What a reader calls it. The wire name is shouted and abbreviated, and neither belongs on
+  /// a row someone is meant to read.
+  String get label => switch (this) {
+    Agreement.terms => 'Terms of Service',
+    Agreement.privacy => 'Privacy Policy',
+    Agreement.eula => 'End User Licence Agreement',
+    Agreement.cookies => 'Cookie Policy',
+  };
 }
 
 /// A document as `GET /agreements` describes it: which one, which version, and where to read it.

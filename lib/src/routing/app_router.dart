@@ -16,6 +16,7 @@ import '../features/library/presentation/library_screen.dart';
 import '../features/media/presentation/media_detail_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/settings/presentation/clear_library_screen.dart';
+import '../features/settings/presentation/credits_screen.dart';
 import '../features/settings/presentation/date_of_birth_screen.dart';
 import '../features/settings/presentation/mature_content_screen.dart';
 import '../features/settings/presentation/password_edit_screen.dart';
@@ -216,6 +217,11 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.clearLibrary.path,
         name: AppRoute.clearLibrary.name,
         pageBuilder: (context, state) => _swipeable(state, const ClearLibraryScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.credits.path,
+        name: AppRoute.credits.name,
+        pageBuilder: (context, state) => _swipeable(state, const CreditsScreen()),
       ),
       GoRoute(
         path: AppRoute.search.path,
