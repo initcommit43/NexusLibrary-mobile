@@ -10,6 +10,8 @@ import 'package:nexus_library/src/core/network/api_client.dart';
 import 'package:nexus_library/src/core/network/cache_interceptor.dart';
 import 'package:nexus_library/src/core/storage/token_store.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/domain/agreement.dart';
+import 'package:nexus_library/src/features/auth/domain/auth_refusals.dart';
 import 'package:nexus_library/src/features/auth/data/auth_api.dart';
 import 'package:nexus_library/src/features/auth/data/auth_interceptor.dart';
 
@@ -143,18 +145,22 @@ void main() {
     expect(await tokens.read(), 'refresh-2');
   });
 
-  test('registering stores the refresh token', () async {
+  test('registering signs nobody in and keeps the keychain empty', () async {
     await container.read(authControllerProvider.future);
 
-    await container.read(authControllerProvider.notifier).register(
+    final outcome = await container.read(authControllerProvider.notifier).register(
       email: 'reader@example.com',
       username: 'reader',
       password: 'correct-horse',
       dateOfBirth: DateTime(2000, 9, 14),
+      acceptedAgreements: const <AcceptedAgreement>[],
     );
 
-    expect(container.read(authControllerProvider).value?.username, 'reader');
-    expect(await tokens.read(), 'refresh-2');
+    // The address has to be confirmed before a session exists, so there is nothing to store
+    // and nobody to be signed in as.
+    expect(outcome, RegistrationOutcome.awaitingVerification);
+    expect(container.read(authControllerProvider).value, isNull);
+    expect(await tokens.read(), isNull);
   });
 
   test('signing out empties the keychain and the state', () async {

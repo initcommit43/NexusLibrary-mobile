@@ -2,6 +2,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_failure.dart';
+import '../domain/agreement.dart';
+import '../domain/auth_refusals.dart';
 import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
 
@@ -52,24 +54,39 @@ class AuthController extends _$AuthController {
     );
   }
 
-  Future<void> register({
+  /// Creates the account and deliberately does not sign in: no session exists until the
+  /// address is confirmed, so [state] stays at nobody either way.
+  ///
+  /// Answers what happened rather than leaving it in [state], because three of the refusals
+  /// are not a filled-in box being wrong and the form has to say different things about them.
+  /// The failure still reaches [state] so the existing inline message keeps working.
+  Future<RegistrationOutcome> register({
     required String email,
     required String username,
     required String password,
     required DateTime dateOfBirth,
+    required List<AcceptedAgreement> acceptedAgreements,
   }) async {
     state = const AsyncLoading<AuthUser?>();
-    state = await AsyncValue.guard(
-      () async => _adopt(
-        await ref.read(authApiProvider).register(
-          email: email,
-          username: username,
-          password: password,
-          dateOfBirth: dateOfBirth,
-        ),
-      ),
-    );
+    try {
+      await ref.read(authApiProvider).register(
+        email: email,
+        username: username,
+        password: password,
+        dateOfBirth: dateOfBirth,
+        acceptedAgreements: acceptedAgreements,
+      );
+      state = const AsyncData<AuthUser?>(null);
+      return RegistrationOutcome.awaitingVerification;
+    } on ApiFailure catch (failure, stack) {
+      state = AsyncError<AuthUser?>(failure, stack);
+      return RegistrationOutcome.of(failure);
+    }
   }
+
+  /// Sends another confirmation link, for the account that exists but was never confirmed.
+  Future<void> resendVerification(String email) =>
+      ref.read(authApiProvider).resendVerification(email);
 
   /// Ends this session everywhere it is known: on the server, in the keychain, and in memory.
   Future<void> signOut() async {

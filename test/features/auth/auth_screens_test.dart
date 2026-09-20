@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/domain/agreement.dart';
+import 'package:nexus_library/src/features/auth/domain/auth_refusals.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
@@ -24,18 +26,21 @@ class _FakeAuthController extends AuthController {
   }
 
   @override
-  Future<void> register({
+  Future<RegistrationOutcome> register({
     required String email,
     required String username,
     required String password,
     required DateTime dateOfBirth,
+    required List<AcceptedAgreement> acceptedAgreements,
   }) async {
     registrations.add(<String, Object>{
       'email': email,
       'username': username,
       'password': password,
       'dateOfBirth': dateOfBirth,
+      'acceptedAgreements': acceptedAgreements,
     });
+    return RegistrationOutcome.awaitingVerification;
   }
 
   void fail(Object error) => state = AsyncError<AuthUser?>(error, StackTrace.empty);
@@ -185,11 +190,14 @@ void main() {
       await submitRegistration(tester);
 
       // The confirmation is a check on the typing, not a field the server is told about.
+      // Agreements go empty until this form draws the consent block, which the server reads
+      // as a legacy client and answers by leaving the EULA outstanding rather than refusing.
       expect(auth.registrations.single, <String, Object>{
         'email': 'reader@example.com',
         'username': 'reader',
         'password': 'hunter2',
         'dateOfBirth': DateTime(2000, 9, 14),
+        'acceptedAgreements': const <AcceptedAgreement>[],
       });
     });
 

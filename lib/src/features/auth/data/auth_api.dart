@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_failure.dart';
+import '../domain/agreement.dart';
 import '../domain/auth_session.dart';
 import '../domain/auth_user.dart';
 import 'session_wire.dart';
@@ -22,21 +23,52 @@ class AuthApi {
     );
   }
 
-  Future<AuthSession> register({
+  /// Creates the account and opens no session: the server answers 202 with an empty body and
+  /// mails a confirmation link, which the reader follows before signing in normally.
+  ///
+  /// [acceptedAgreements] names the exact documents and versions this app rendered, read from
+  /// `GET /agreements`. An empty list is a supported path rather than a failure — the server
+  /// reads it as a client predating the field and records the terms and privacy policy only,
+  /// leaving anything else outstanding for the next sign-in.
+  Future<void> register({
     required String email,
     required String username,
     required String password,
     required DateTime dateOfBirth,
-  }) {
-    return _openSession(
-      '/auth/register',
-      nativeSessionRequest(<String, dynamic>{
-        'email': email,
-        'username': username,
-        'password': password,
-        'dateOfBirth': _calendarDate(dateOfBirth),
-      }),
-    );
+    required List<AcceptedAgreement> acceptedAgreements,
+  }) async {
+    try {
+      await _dio.post<void>(
+        '/auth/register',
+        data: nativeSessionRequest(<String, dynamic>{
+          'email': email,
+          'username': username,
+          'password': password,
+          'dateOfBirth': _calendarDate(dateOfBirth),
+          // Superseded by acceptedAgreements and still asserted true on the server, so both
+          // go: the boolean says a box was ticked, the list says which texts were shown.
+          'acceptedTerms': true,
+          'acceptedAgreements': <Map<String, dynamic>>[
+            for (final agreement in acceptedAgreements) agreement.toJson(),
+          ],
+        }),
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.from(error);
+    }
+  }
+
+  /// Sends another confirmation link. For the reader whose password was right but whose
+  /// address was never confirmed.
+  Future<void> resendVerification(String email) async {
+    try {
+      await _dio.post<void>(
+        '/auth/verify-email/resend',
+        data: <String, dynamic>{'email': email},
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.from(error);
+    }
   }
 
   /// Trades the stored token for its successor. The old one is retired server-side by this

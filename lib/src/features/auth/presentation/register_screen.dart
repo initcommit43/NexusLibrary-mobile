@@ -6,6 +6,7 @@ import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/ui/inset_card.dart';
 import '../../../core/ui/primary_button.dart';
 import '../application/auth_controller.dart';
+import '../domain/agreement.dart';
 import 'widgets/auth_failure_text.dart';
 import 'widgets/auth_page.dart';
 
@@ -58,6 +59,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       username: _username.text.trim(),
       password: _password.text,
       dateOfBirth: dateOfBirth,
+      // Empty until this form draws the consent block. The server reads that as a client
+      // predating the field and records the terms and privacy policy, which leaves the EULA
+      // outstanding for the next sign-in rather than failing the sign-up.
+      acceptedAgreements: const <AcceptedAgreement>[],
     );
   }
 

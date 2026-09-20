@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/auth/data/auth_api.dart';
+import 'package:nexus_library/src/features/auth/domain/agreement.dart';
 
 /// Answers requests from a script instead of a socket, so the tests exercise the real Dio
 /// pipeline without a server.
@@ -35,6 +36,9 @@ ResponseBody _json(Map<String, dynamic> body, {int status = 200}) => ResponseBod
     Headers.contentTypeHeader: <String>[Headers.jsonContentType],
   },
 );
+
+/// No body at all, which is literally what register answers with — not an empty object.
+ResponseBody _accepted() => ResponseBody.fromString('', 202);
 
 ({AuthApi api, _FakeAdapter adapter}) _build(
   ResponseBody Function(RequestOptions options) respond,
@@ -158,23 +162,71 @@ void main() {
 
   group('register', () {
     test('sends the date of birth as a zero-padded calendar date', () async {
-      final built = _build(
-        (_) => _json(<String, dynamic>{
-          'accessToken': 'access',
-          'refreshToken': 'refresh',
-          'user': _user,
-        }),
-      );
+      final built = _build((_) => _accepted());
 
       await built.api.register(
         email: 'reader@example.com',
         username: 'reader',
         password: 'correct-horse-battery',
         dateOfBirth: DateTime(2000, 9, 4, 23, 30),
+        acceptedAgreements: const <AcceptedAgreement>[],
       );
 
       final sent = built.adapter.received.single.data as Map<String, dynamic>;
       expect(sent['dateOfBirth'], '2000-09-04');
+    });
+
+    test('accepts the empty 202 that opens no session', () async {
+      final built = _build((_) => _accepted());
+
+      await expectLater(
+        built.api.register(
+          email: 'reader@example.com',
+          username: 'reader',
+          password: 'correct-horse-battery',
+          dateOfBirth: DateTime(2000, 9, 4),
+          acceptedAgreements: const <AcceptedAgreement>[],
+        ),
+        completes,
+      );
+    });
+
+    test('identifies itself as native and ticks the superseded boolean', () async {
+      final built = _build((_) => _accepted());
+
+      await built.api.register(
+        email: 'reader@example.com',
+        username: 'reader',
+        password: 'correct-horse-battery',
+        dateOfBirth: DateTime(2000, 9, 4),
+        acceptedAgreements: const <AcceptedAgreement>[],
+      );
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(sent['client'], 'NATIVE');
+      expect(sent['acceptedTerms'], isTrue);
+      expect(sent['acceptedAgreements'], isEmpty);
+    });
+
+    test('names the exact documents and versions it rendered', () async {
+      final built = _build((_) => _accepted());
+
+      await built.api.register(
+        email: 'reader@example.com',
+        username: 'reader',
+        password: 'correct-horse-battery',
+        dateOfBirth: DateTime(2000, 9, 4),
+        acceptedAgreements: const <AcceptedAgreement>[
+          AcceptedAgreement(document: Agreement.terms, version: '2026-09-14'),
+          AcceptedAgreement(document: Agreement.eula, version: '2026-09-19'),
+        ],
+      );
+
+      final sent = built.adapter.received.single.data as Map<String, dynamic>;
+      expect(sent['acceptedAgreements'], <Map<String, dynamic>>[
+        <String, dynamic>{'document': 'TERMS', 'version': '2026-09-14'},
+        <String, dynamic>{'document': 'EULA', 'version': '2026-09-19'},
+      ]);
     });
 
     test('surfaces per-field errors so a form can point at them', () async {
@@ -191,6 +243,7 @@ void main() {
           username: 'reader',
           password: 'correct-horse-battery',
           dateOfBirth: DateTime(2000, 9, 4),
+          acceptedAgreements: const <AcceptedAgreement>[],
         ),
         throwsA(
           isA<ServerFailure>().having(
