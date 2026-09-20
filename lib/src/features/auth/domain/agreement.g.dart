@@ -25,3 +25,12 @@ Map<String, dynamic> _$AcceptedAgreementToJson(AcceptedAgreement instance) =>
       'document': _$AgreementEnumMap[instance.document]!,
       'version': instance.version,
     };
+
+AgreementText _$AgreementTextFromJson(Map<String, dynamic> json) =>
+    AgreementText(
+      document: $enumDecode(_$AgreementEnumMap, json['document']),
+      version: json['version'] as String,
+      title: json['title'] as String,
+      updated: json['updated'] as String,
+      markdown: json['markdown'] as String,
+    );

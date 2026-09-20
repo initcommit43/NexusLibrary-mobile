@@ -69,3 +69,34 @@ class AcceptedAgreement {
 
   Map<String, dynamic> toJson() => _$AcceptedAgreementToJson(this);
 }
+
+/// The words of one document, as `GET /agreements/documents/{document}` serves them.
+///
+/// [version] and [markdown] arrive in the same answer on purpose: a client cannot then show
+/// one revision and record acceptance of another.
+@JsonSerializable(createToJson: false)
+class AgreementText {
+  const AgreementText({
+    required this.document,
+    required this.version,
+    required this.title,
+    required this.updated,
+    required this.markdown,
+  });
+
+  factory AgreementText.fromJson(Map<String, dynamic> json) => _$AgreementTextFromJson(json);
+
+  final Agreement document;
+  final String version;
+  final String title;
+
+  /// The date on the document's own "last updated" line, already worded by the server.
+  final String updated;
+
+  /// A fixed and build-enforced subset: `##` and `###` headings, paragraphs, `- ` lists,
+  /// inline code and `[label](/path)` links. Nothing else, and that will not change silently.
+  final String markdown;
+
+  /// What to send back to accept exactly the revision these words belong to.
+  AcceptedAgreement get accepted => AcceptedAgreement(document: document, version: version);
+}

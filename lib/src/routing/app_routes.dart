@@ -59,6 +59,9 @@ enum AppRoute {
   /// Where the catalogue comes from, and the attributions its licences require.
   credits('/settings/credits'),
 
+  /// One legal document, read in the app. Open with `openAgreement`.
+  agreementDocument('/legal/:document'),
+
   /// One title, tracked or not. Keyed by the catalogue rather than by an entry, so following a
   /// relation reaches a title nobody tracks yet. Open with `openMedia`.
   media('/media/:source/:externalId'),

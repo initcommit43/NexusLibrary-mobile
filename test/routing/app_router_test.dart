@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/app.dart';
 import 'package:nexus_library/src/core/ui/nexus_tab_bar.dart';
 import 'package:nexus_library/src/core/network/api_client.dart';
-import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/application/outstanding_agreements.dart';
 import 'package:nexus_library/src/features/auth/data/agreements_api.dart';
 import 'package:nexus_library/src/features/auth/domain/agreement.dart';
 import 'package:nexus_library/src/features/auth/presentation/outstanding_agreements_screen.dart';
@@ -37,21 +37,22 @@ class _FakeAuthController extends AuthController {
   void emit(AsyncValue<AuthUser?> value) => state = value;
 }
 
-/// Answers the outstanding-agreements read without a network, so the gate can be driven.
+/// Keeps the settings and legal reads off the network. The gate itself is fed by the session,
+/// not by this.
 class _StubAgreementsApi implements AgreementsApi {
-  _StubAgreementsApi({this.documents = const <AgreementDocument>[], this.fails = false});
-
-  final List<AgreementDocument> documents;
-  final bool fails;
+  @override
+  Future<List<AgreementDocument>> current() async => const <AgreementDocument>[];
+  @override
+  Future<AgreementText> text(Agreement document) async => AgreementText(
+    document: document,
+    version: '2026-09-20',
+    title: document.label,
+    updated: '20 September 2026',
+    markdown: '## A heading\n\nSome words.',
+  );
 
   @override
-  Future<List<AgreementDocument>> current() async => documents;
-
-  @override
-  Future<List<AgreementDocument>> outstanding() async {
-    if (fails) throw const NetworkFailure('NexusLibrary could not be reached.');
-    return documents;
-  }
+  Future<List<AgreementDocument>> outstanding() async => const <AgreementDocument>[];
 
   @override
   Future<void> accept(List<AcceptedAgreement> agreements) async {}
@@ -219,10 +220,12 @@ void main() {
     );
 
     testWidgets('holds a session back while a document is waiting', (tester) async {
-      await launch(
-        tester,
-        agreements: _StubAgreementsApi(documents: <AgreementDocument>[changed]),
-      );
+      await launch(tester);
+      // Arrives with the session rather than being fetched after it, which is what keeps the
+      // shell from drawing first.
+      container
+          .read(outstandingAgreementsProvider.notifier)
+          .seed(<AgreementDocument>[changed]);
 
       auth.settleRestore(_reader);
       await tester.pumpAndSettle();
@@ -240,22 +243,11 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
     });
 
-    testWidgets('lets a session through when the list could not be read', (tester) async {
-      // A prompt the app puts up, not a lock the server holds: a request that never landed
-      // is no reason to keep someone out of their own library.
-      await launch(tester, agreements: _StubAgreementsApi(fails: true));
-
-      auth.settleRestore(_reader);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(HomeScreen), findsOneWidget);
-    });
-
     testWidgets('does not put it in the way of signing in', (tester) async {
-      await launch(
-        tester,
-        agreements: _StubAgreementsApi(documents: <AgreementDocument>[changed]),
-      );
+      await launch(tester);
+      container
+          .read(outstandingAgreementsProvider.notifier)
+          .seed(<AgreementDocument>[changed]);
 
       auth.settleRestore(null);
       await tester.pumpAndSettle();

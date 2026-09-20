@@ -6,6 +6,8 @@ import '../features/auth/application/auth_controller.dart';
 import '../features/auth/application/outstanding_agreements.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/browse/presentation/browse_screen.dart';
+import '../features/auth/domain/agreement.dart';
+import '../features/auth/presentation/agreement_document_screen.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/outstanding_agreements_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
@@ -44,12 +46,10 @@ class _SessionGate extends ChangeNotifier {
       notifyListeners();
     }, fireImmediately: true);
 
-    // Deliberately only true once the list has actually been read and is not empty. While it
-    // is loading, or if reading it failed, the reader goes through: this is a prompt the app
-    // puts up, not a lock the server holds, and a request that did not land is no reason to
-    // keep someone out of their own library.
+    // The list arrives with the session, so this is known at the moment there is one to gate
+    // and there is no window in which the shell draws first.
     ref.listen(outstandingAgreementsProvider, (_, next) {
-      _outstanding = next.value?.isNotEmpty ?? false;
+      _outstanding = next.isNotEmpty;
       notifyListeners();
     }, fireImmediately: true);
   }
@@ -222,6 +222,18 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.credits.path,
         name: AppRoute.credits.name,
         pageBuilder: (context, state) => _swipeable(state, const CreditsScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.agreementDocument.path,
+        name: AppRoute.agreementDocument.name,
+        pageBuilder: (context, state) {
+          final wire = state.pathParameters['document'];
+          final document = Agreement.values.firstWhere(
+            (candidate) => candidate.wire == wire,
+            orElse: () => Agreement.terms,
+          );
+          return _swipeable(state, AgreementDocumentScreen(document: document));
+        },
       ),
       GoRoute(
         path: AppRoute.search.path,

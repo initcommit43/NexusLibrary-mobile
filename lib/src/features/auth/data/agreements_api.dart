@@ -42,6 +42,27 @@ class AgreementsApi {
     }
   }
 
+  /// The words of one document, for rendering rather than linking to.
+  ///
+  /// Public, and deliberately not under `/agreements/{document}`: that would collide with
+  /// `/agreements/outstanding`, which is about a particular reader.
+  Future<AgreementText> text(Agreement document) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/agreements/documents/${document.wire}',
+      );
+      final body = response.data;
+      if (body == null) {
+        throw const MalformedResponseFailure('The server returned an empty response.');
+      }
+      return AgreementText.fromJson(body);
+    } on DioException catch (error) {
+      throw ApiFailure.from(error);
+    } on TypeError {
+      throw const MalformedResponseFailure();
+    }
+  }
+
   Future<List<AgreementDocument>> _list(String path) async {
     try {
       final response = await _dio.get<List<dynamic>>(

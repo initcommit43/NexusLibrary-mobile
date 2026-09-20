@@ -1,45 +1,39 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/network/api_failure.dart';
 import '../domain/agreement.dart';
-import 'auth_controller.dart';
 
 part 'outstanding_agreements.g.dart';
 
-/// The documents the signed-in reader has not accepted at their current version.
+/// The documents the signed-in reader still owes at their current version.
 ///
-/// Empty while nobody is signed in: the endpoint is about a particular reader and there is no
-/// token to ask with. It is read again on every sign-in because that is when a version bump
-/// since the last one shows up.
+/// Told rather than asked: every session response carries the list, so this holds what the
+/// last one said and never fetches. That shuts the gate before the first frame — a request
+/// made after signing in would let the shell draw and then snatch it away, and since the
+/// privacy policy was revised on 2026-09-20 every existing account meets this on its next
+/// sign-in rather than as a rare edge case.
+///
+/// Holding it rather than fetching also keeps this out of the auth controller's way. Seeding
+/// from inside `_adopt` while the session is still resolving would leave this waiting on the
+/// very state that is waiting on it.
+///
+/// Empty means clear, and empty is what a signed-out reader has.
 @Riverpod(keepAlive: true)
 class OutstandingAgreements extends _$OutstandingAgreements {
   @override
-  Future<List<AgreementDocument>> build() async {
-    // Awaited rather than read: while the stored token is still being tried nobody is signed
-    // in *yet*, and answering "none outstanding" then would be a wrong answer that the gate
-    // would act on before the right one arrived.
-    final reader = await ref.watch(authControllerProvider.future);
-    if (reader == null) {
-      return const <AgreementDocument>[];
-    }
-    try {
-      return await ref.read(agreementsApiProvider).outstanding();
-    } on ApiFailure {
-      // Nothing outstanding, as far as the app is concerned. This is a prompt the client puts
-      // up rather than a lock the server holds, so a read that did not land must not keep
-      // someone out of their own library — and letting it throw would leave the provider
-      // retrying on a backoff behind a gate they cannot see or dismiss.
-      return const <AgreementDocument>[];
-    }
-  }
+  List<AgreementDocument> build() => const <AgreementDocument>[];
 
-  /// Records acceptance of everything outstanding, then empties the list rather than asking
-  /// again: the answer is already known and a second round trip would only delay the reader.
+  /// What a session response said. Also what signing out puts back to nothing.
+  void seed(List<AgreementDocument> documents) => state = documents;
+
+  /// Records acceptance, then empties the list rather than asking again.
+  ///
+  /// The versions sent are the ones that arrived with the documents: a stale version is
+  /// refused outright rather than corrected, so guessing one would fail the whole call.
   Future<void> acceptAll(List<AgreementDocument> documents) async {
     await ref.read(agreementsApiProvider).accept(<AcceptedAgreement>[
       for (final document in documents) document.accepted,
     ]);
-    state = const AsyncData<List<AgreementDocument>>(<AgreementDocument>[]);
+    state = const <AgreementDocument>[];
   }
 }

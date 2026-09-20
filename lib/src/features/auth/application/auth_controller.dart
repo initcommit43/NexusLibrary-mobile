@@ -5,6 +5,7 @@ import '../../../core/network/api_failure.dart';
 import '../domain/agreement.dart';
 import '../domain/auth_refusals.dart';
 import '../domain/auth_session.dart';
+import 'outstanding_agreements.dart';
 import '../domain/auth_user.dart';
 
 part 'auth_controller.g.dart';
@@ -124,6 +125,9 @@ class AuthController extends _$AuthController {
   Future<AuthUser> _adopt(AuthSession session) async {
     await ref.read(tokenStoreProvider).write(session.refreshToken);
     ref.read(authInterceptorProvider).adopt(session.accessToken);
+    // Handed on rather than fetched again. The session already says what is outstanding, and
+    // asking a second time would let the shell draw before the answer came back.
+    ref.read(outstandingAgreementsProvider.notifier).seed(session.outstandingAgreements);
     return session.user;
   }
 
@@ -133,6 +137,7 @@ class AuthController extends _$AuthController {
     // Held responses go with the session. They are shelf listings rather than anything
     // personal, but the device may be about to be handed to somebody else.
     ref.read(cacheInterceptorProvider).clear();
+    ref.read(outstandingAgreementsProvider.notifier).seed(const <AgreementDocument>[]);
     state = const AsyncData<AuthUser?>(null);
   }
 }

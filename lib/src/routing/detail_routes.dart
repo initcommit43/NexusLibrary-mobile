@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/domain/media_type.dart';
 import '../core/domain/source.dart';
+import '../features/auth/domain/agreement.dart';
 import 'app_routes.dart';
 
 /// Opens a title's page over whatever is on screen.
@@ -59,3 +60,10 @@ Source sourceFromPath(String? wire) => Source.values.firstWhere(
   (source) => source != Source.unknown && source.wire == wire,
   orElse: () => Source.unknown,
 );
+
+/// Opens one legal document over whatever is on screen.
+Future<void> openAgreement(BuildContext context, Agreement document) =>
+    context.pushNamed<void>(
+      AppRoute.agreementDocument.name,
+      pathParameters: <String, String>{'document': document.wire},
+    );

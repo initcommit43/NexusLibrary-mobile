@@ -8,7 +8,6 @@ import 'package:flutter/cupertino.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/domain/media_type.dart';
 import '../../../core/network/api_failure.dart';
@@ -18,6 +17,7 @@ import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
 import 'widgets/settings_row.dart';
 import '../../../routing/app_routes.dart';
+import '../../../routing/detail_routes.dart';
 import '../../auth/application/applicable_agreements.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../home/domain/nexus_module.dart';
@@ -308,8 +308,8 @@ class _Appearance extends ConsumerWidget {
 ///
 /// The list is read from the server rather than written here: which documents apply is scoped
 /// per platform there, so a native build is never offered the cookie policy. Each opens in the
-/// browser, because the API serves a link and not the text — a copy compiled into the build
-/// could drift from the version the account accepted.
+/// app: the API serves the words as well as the version, so nothing has to be compiled into
+/// the build and drift from the revision the account accepted.
 class _Legal extends ConsumerWidget {
   const _Legal();
 
@@ -325,7 +325,7 @@ class _Legal extends ConsumerWidget {
             SettingsRow(
               label: document.document.label,
               trailing: const SettingsChevron(),
-              onPressed: () => _open(document.url),
+              onPressed: () => openAgreement(context, document.document),
             ),
           SettingsRow(
             label: 'Credits',
@@ -335,12 +335,5 @@ class _Legal extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _open(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
   }
 }

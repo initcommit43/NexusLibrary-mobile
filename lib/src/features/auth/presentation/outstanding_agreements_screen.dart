@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_failure.dart';
 import '../../../core/theme/nexus_colors.dart';
@@ -10,6 +9,7 @@ import '../../../core/ui/inset_card.dart';
 import '../../../core/ui/primary_button.dart';
 import '../application/auth_controller.dart';
 import '../application/outstanding_agreements.dart';
+import '../../../routing/detail_routes.dart';
 import '../../settings/presentation/widgets/settings_row.dart';
 import '../domain/agreement.dart';
 import 'widgets/auth_page.dart';
@@ -18,9 +18,8 @@ import 'widgets/auth_page.dart';
 /// changed.
 ///
 /// There is no dismissing it and no back: accepting or signing out are the only two answers,
-/// which is what makes it a gate rather than a notice. Each document opens in the browser,
-/// because the API serves a link rather than the text — until it serves the text, a copy in
-/// the binary could drift from the version being accepted here.
+/// which is what makes it a gate rather than a notice. Each document opens here in the app,
+/// so nobody is asked to accept words they were sent to another program to read.
 class OutstandingAgreementsScreen extends ConsumerStatefulWidget {
   const OutstandingAgreementsScreen({super.key});
 
@@ -53,18 +52,10 @@ class _OutstandingAgreementsScreenState
     }
   }
 
-  Future<void> _open(AgreementDocument document) async {
-    final uri = Uri.tryParse(document.url);
-    if (uri == null) {
-      return;
-    }
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
-    final documents = ref.watch(outstandingAgreementsProvider).value ?? const [];
+    final documents = ref.watch(outstandingAgreementsProvider);
 
     return Scaffold(
       backgroundColor: colours.pageSurface,
@@ -96,7 +87,7 @@ class _OutstandingAgreementsScreenState
                     SettingsRow(
                       label: document.document.label,
                       trailing: const SettingsChevron(),
-                      onPressed: () => _open(document),
+                      onPressed: () => openAgreement(context, document.document),
                     ),
                 ],
               ),

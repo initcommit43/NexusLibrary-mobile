@@ -8,28 +8,51 @@ part of 'outstanding_agreements.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The documents the signed-in reader has not accepted at their current version.
+/// The documents the signed-in reader still owes at their current version.
 ///
-/// Empty while nobody is signed in: the endpoint is about a particular reader and there is no
-/// token to ask with. It is read again on every sign-in because that is when a version bump
-/// since the last one shows up.
+/// Told rather than asked: every session response carries the list, so this holds what the
+/// last one said and never fetches. That shuts the gate before the first frame — a request
+/// made after signing in would let the shell draw and then snatch it away, and since the
+/// privacy policy was revised on 2026-09-20 every existing account meets this on its next
+/// sign-in rather than as a rare edge case.
+///
+/// Holding it rather than fetching also keeps this out of the auth controller's way. Seeding
+/// from inside `_adopt` while the session is still resolving would leave this waiting on the
+/// very state that is waiting on it.
+///
+/// Empty means clear, and empty is what a signed-out reader has.
 
 @ProviderFor(OutstandingAgreements)
 final outstandingAgreementsProvider = OutstandingAgreementsProvider._();
 
-/// The documents the signed-in reader has not accepted at their current version.
+/// The documents the signed-in reader still owes at their current version.
 ///
-/// Empty while nobody is signed in: the endpoint is about a particular reader and there is no
-/// token to ask with. It is read again on every sign-in because that is when a version bump
-/// since the last one shows up.
+/// Told rather than asked: every session response carries the list, so this holds what the
+/// last one said and never fetches. That shuts the gate before the first frame — a request
+/// made after signing in would let the shell draw and then snatch it away, and since the
+/// privacy policy was revised on 2026-09-20 every existing account meets this on its next
+/// sign-in rather than as a rare edge case.
+///
+/// Holding it rather than fetching also keeps this out of the auth controller's way. Seeding
+/// from inside `_adopt` while the session is still resolving would leave this waiting on the
+/// very state that is waiting on it.
+///
+/// Empty means clear, and empty is what a signed-out reader has.
 final class OutstandingAgreementsProvider
-    extends
-        $AsyncNotifierProvider<OutstandingAgreements, List<AgreementDocument>> {
-  /// The documents the signed-in reader has not accepted at their current version.
+    extends $NotifierProvider<OutstandingAgreements, List<AgreementDocument>> {
+  /// The documents the signed-in reader still owes at their current version.
   ///
-  /// Empty while nobody is signed in: the endpoint is about a particular reader and there is no
-  /// token to ask with. It is read again on every sign-in because that is when a version bump
-  /// since the last one shows up.
+  /// Told rather than asked: every session response carries the list, so this holds what the
+  /// last one said and never fetches. That shuts the gate before the first frame — a request
+  /// made after signing in would let the shell draw and then snatch it away, and since the
+  /// privacy policy was revised on 2026-09-20 every existing account meets this on its next
+  /// sign-in rather than as a rare edge case.
+  ///
+  /// Holding it rather than fetching also keeps this out of the auth controller's way. Seeding
+  /// from inside `_adopt` while the session is still resolving would leave this waiting on the
+  /// very state that is waiting on it.
+  ///
+  /// Empty means clear, and empty is what a signed-out reader has.
   OutstandingAgreementsProvider._()
     : super(
         from: null,
@@ -47,37 +70,46 @@ final class OutstandingAgreementsProvider
   @$internal
   @override
   OutstandingAgreements create() => OutstandingAgreements();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<AgreementDocument> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<AgreementDocument>>(value),
+    );
+  }
 }
 
 String _$outstandingAgreementsHash() =>
-    r'7fe5a1448b25c0f26a48a77f3f8240d7dfde24e0';
+    r'd9fa8b3bdb5a6704fbacd66caf0dfdff6d7dd82b';
 
-/// The documents the signed-in reader has not accepted at their current version.
+/// The documents the signed-in reader still owes at their current version.
 ///
-/// Empty while nobody is signed in: the endpoint is about a particular reader and there is no
-/// token to ask with. It is read again on every sign-in because that is when a version bump
-/// since the last one shows up.
+/// Told rather than asked: every session response carries the list, so this holds what the
+/// last one said and never fetches. That shuts the gate before the first frame — a request
+/// made after signing in would let the shell draw and then snatch it away, and since the
+/// privacy policy was revised on 2026-09-20 every existing account meets this on its next
+/// sign-in rather than as a rare edge case.
+///
+/// Holding it rather than fetching also keeps this out of the auth controller's way. Seeding
+/// from inside `_adopt` while the session is still resolving would leave this waiting on the
+/// very state that is waiting on it.
+///
+/// Empty means clear, and empty is what a signed-out reader has.
 
 abstract class _$OutstandingAgreements
-    extends $AsyncNotifier<List<AgreementDocument>> {
-  FutureOr<List<AgreementDocument>> build();
+    extends $Notifier<List<AgreementDocument>> {
+  List<AgreementDocument> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
     final ref =
-        this.ref
-            as $Ref<
-              AsyncValue<List<AgreementDocument>>,
-              List<AgreementDocument>
-            >;
+        this.ref as $Ref<List<AgreementDocument>, List<AgreementDocument>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<
-                AsyncValue<List<AgreementDocument>>,
-                List<AgreementDocument>
-              >,
-              AsyncValue<List<AgreementDocument>>,
+              AnyNotifier<List<AgreementDocument>, List<AgreementDocument>>,
+              List<AgreementDocument>,
               Object?,
               Object?
             >;
