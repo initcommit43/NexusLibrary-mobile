@@ -13,6 +13,8 @@ import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/settings/data/export_sheet.dart';
 import 'package:nexus_library/src/features/settings/data/settings_api.dart';
 import 'package:nexus_library/src/features/settings/data/theme_store.dart';
+import 'package:nexus_library/src/features/settings/domain/cleared_library.dart';
+import 'package:nexus_library/src/features/settings/domain/content_visibility.dart';
 import 'package:nexus_library/src/features/settings/domain/module_preferences.dart';
 import 'package:nexus_library/src/features/settings/domain/profile_banner.dart';
 import 'package:nexus_library/src/features/settings/domain/profile_update.dart';
@@ -68,6 +70,51 @@ class FakeSettingsApi implements SettingsApi {
   /// What each profile edit actually sent. Both fields are optional and an omitted one is
   /// left alone, so which of them arrived is the whole behaviour worth asserting.
   final List<ProfileUpdate> profileUpdates = <ProfileUpdate>[];
+
+  /// The content settings the endpoints answer with, and what each change asked for.
+  ContentVisibility visibility = const ContentVisibility(
+    showAdult: false,
+    blurAdult: true,
+    adultAllowed: false,
+    dateOfBirthSet: false,
+  );
+
+  final List<Map<String, bool>> contentChanges = <Map<String, bool>>[];
+  final List<DateTime> declaredBirthDates = <DateTime>[];
+  final List<List<MediaType>> cleared = <List<MediaType>>[];
+
+  /// What a clear reports having removed.
+  ClearedLibrary clearedResult = const ClearedLibrary(entries: 3, activity: 7);
+
+  @override
+  Future<ContentVisibility> content() async {
+    _refuseIfAsked();
+    return visibility;
+  }
+
+  @override
+  Future<ContentVisibility> changeContent({bool? showAdult, bool? blurAdult}) async {
+    contentChanges.add(<String, bool>{
+      'showAdult': ?showAdult,
+      'blurAdult': ?blurAdult,
+    });
+    _refuseIfAsked();
+    return visibility;
+  }
+
+  @override
+  Future<ContentVisibility> declareDateOfBirth(DateTime dateOfBirth) async {
+    declaredBirthDates.add(dateOfBirth);
+    _refuseIfAsked();
+    return visibility;
+  }
+
+  @override
+  Future<ClearedLibrary> clearLibrary(List<MediaType> mediaTypes) async {
+    cleared.add(mediaTypes);
+    _refuseIfAsked();
+    return clearedResult;
+  }
 
   @override
   Future<AuthUser> updateProfile(ProfileUpdate update) async {

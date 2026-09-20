@@ -50,7 +50,7 @@ final class OutstandingAgreementsProvider
 }
 
 String _$outstandingAgreementsHash() =>
-    r'21729ae598f27cd9bf5dcb71ffeb08581d3aa6f0';
+    r'7fe5a1448b25c0f26a48a77f3f8240d7dfde24e0';
 
 /// The documents the signed-in reader has not accepted at their current version.
 ///

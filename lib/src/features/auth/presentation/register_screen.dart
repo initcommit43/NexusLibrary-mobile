@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/ui/inset_card.dart';
+import '../../../core/ui/inset_date_field.dart';
 import '../../../core/ui/inset_field.dart';
 import '../../../core/ui/primary_button.dart';
 import '../application/auth_controller.dart';
@@ -148,7 +149,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 hint: 'Username',
                 autofillHints: const <String>[AutofillHints.newUsername],
               ),
-              AuthDateField(
+              InsetDateField(
                 label: 'Date of birth',
                 value: _dateOfBirth,
                 onChanged: (date) => setState(() => _dateOfBirth = date),

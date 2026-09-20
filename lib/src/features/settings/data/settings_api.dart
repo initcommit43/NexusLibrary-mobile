@@ -6,6 +6,9 @@ import '../../../core/network/json_endpoints.dart';
 import '../../auth/data/session_wire.dart';
 import '../../auth/domain/auth_session.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../../core/domain/media_type.dart';
+import '../domain/cleared_library.dart';
+import '../domain/content_visibility.dart';
 import '../domain/module_preferences.dart';
 import '../domain/profile_banner.dart';
 import '../domain/profile_update.dart';
@@ -51,6 +54,54 @@ class SettingsApi {
 
   /// Everything the deployment holds about this reader. Sent as a file to be kept, so it is
   /// handed back untyped: it is the reader's data, not a shape this app reads.
+  /// What the reader may see of 18+ titles, and whether they are allowed to change it.
+  Future<ContentVisibility> content() => sendJson(
+    () => _dio.get<dynamic>('/settings/content'),
+    (body) => oneJson(body, ContentVisibility.fromJson),
+  );
+
+  /// Sends only what changed; an omitted field is left alone. Answers with the whole of the
+  /// settings, because turning one on can be refused by a rule about the other.
+  Future<ContentVisibility> changeContent({bool? showAdult, bool? blurAdult}) => sendJson(
+    () => _dio.patch<dynamic>(
+      '/settings/content',
+      data: <String, dynamic>{
+        // Only what changed: an omitted field is left alone by the server.
+        'showAdult': ?showAdult,
+        'blurAdult': ?blurAdult,
+      },
+    ),
+    (body) => oneJson(body, ContentVisibility.fromJson),
+  );
+
+  /// Declares the date of birth for an account made before registration asked for one.
+  ///
+  /// Answers with the content settings rather than the account: what the reader came here to
+  /// change is whether the 18+ switch can be touched. It can be set once and never edited, so
+  /// the server refuses a second one.
+  Future<ContentVisibility> declareDateOfBirth(DateTime dateOfBirth) => sendJson(
+    () => _dio.put<dynamic>(
+      '/settings/account/date-of-birth',
+      data: <String, dynamic>{'dateOfBirth': _calendarDate(dateOfBirth)},
+    ),
+    (body) => oneJson(body, ContentVisibility.fromJson),
+  );
+
+  /// Deletes every entry on the chosen shelves, and the activity recorded against them.
+  ///
+  /// A POST rather than a DELETE: this one carries a body naming what to remove, and a DELETE
+  /// with a body is the request most likely to be stripped in transit. Answers with what it
+  /// removed so the screen can say so rather than guess.
+  Future<ClearedLibrary> clearLibrary(List<MediaType> mediaTypes) => sendJson(
+    () => _dio.post<dynamic>(
+      '/entries/clear',
+      data: <String, dynamic>{
+        'mediaTypes': <String>[for (final type in mediaTypes) type.wire],
+      },
+    ),
+    (body) => oneJson(body, ClearedLibrary.fromJson),
+  );
+
   Future<Map<String, dynamic>> exportAccount() => sendJson(
     () => _dio.get<dynamic>('/settings/account/export'),
     (body) => oneJson(body, (json) => json),
@@ -95,3 +146,12 @@ class SettingsApi {
 
 @Riverpod(keepAlive: true)
 SettingsApi settingsApi(Ref ref) => SettingsApi(ref.watch(apiClientProvider));
+
+/// The server reads a `LocalDate`. Built by hand rather than cut from [DateTime.toIso8601String]
+/// so no time or zone rides along to move a birthday across midnight.
+String _calendarDate(DateTime date) {
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
+}

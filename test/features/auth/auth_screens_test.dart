@@ -10,8 +10,8 @@ import 'package:nexus_library/src/features/auth/domain/auth_refusals.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
+import 'package:nexus_library/src/core/ui/inset_date_field.dart';
 import 'package:nexus_library/src/core/ui/primary_button.dart';
-import 'package:nexus_library/src/features/auth/presentation/widgets/auth_page.dart';
 
 /// Records what a screen asked for without going near the network.
 class _FakeAuthController extends AuthController {
@@ -250,11 +250,11 @@ void main() {
       await pump(tester, const RegisterScreen());
 
       final fieldHeight = tester.getSize(find.byType(TextField).first).height;
-      expect(tester.getSize(find.byType(AuthDateField)).height, fieldHeight);
+      expect(tester.getSize(find.byType(InsetDateField)).height, fieldHeight);
 
       await pickDate(tester, DateTime(2000, 9, 14));
 
-      expect(tester.getSize(find.byType(AuthDateField)).height, fieldHeight);
+      expect(tester.getSize(find.byType(InsetDateField)).height, fieldHeight);
     });
 
     testWidgets('will not send two passwords that disagree', (tester) async {
