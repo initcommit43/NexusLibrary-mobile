@@ -48,7 +48,7 @@ final class AuthControllerProvider
   AuthController create() => AuthController();
 }
 
-String _$authControllerHash() => r'31c00425b6c120ecfd54bfcdfd63889fe61a2d00';
+String _$authControllerHash() => r'27a8dee8fef39aee1410efbe56c38a28143041c4';
 
 /// Who is signed in, or null for nobody.
 ///

@@ -32,6 +32,9 @@ enum AppRoute {
   /// Who the reader is, and the way into settings.
   profile('/profile'),
 
+  /// The documents a reader has to accept again before the app will let them past.
+  agreements('/agreements'),
+
   /// Everything v1 lets a reader change.
   settings('/settings'),
 

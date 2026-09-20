@@ -40,6 +40,10 @@ dependencies:
   # Local preferences that are not secrets, such as the theme choice. NSUserDefaults on iOS;
   # the keychain stays reserved for the refresh token.
   shared_preferences: 2.5.5
+  # Opens a document in the system browser. The agreements a reader has to accept live on the
+  # web until the API serves their text, and a link they cannot open is a consent they cannot
+  # give. Also what the forgot-password link and the credits will use.
+  url_launcher: 6.3.2
 
 dev_dependencies:
   flutter_test:

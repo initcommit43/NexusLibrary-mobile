@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/auth/application/auth_controller.dart';
+import '../features/auth/application/outstanding_agreements.dart';
 import '../features/activity/presentation/activity_screen.dart';
 import '../features/browse/presentation/browse_screen.dart';
+import '../features/auth/presentation/outstanding_agreements_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -36,15 +38,28 @@ class _SessionGate extends ChangeNotifier {
       _signedIn = next.value != null;
       notifyListeners();
     }, fireImmediately: true);
+
+    // Deliberately only true once the list has actually been read and is not empty. While it
+    // is loading, or if reading it failed, the reader goes through: this is a prompt the app
+    // puts up, not a lock the server holds, and a request that did not land is no reason to
+    // keep someone out of their own library.
+    ref.listen(outstandingAgreementsProvider, (_, next) {
+      _outstanding = next.value?.isNotEmpty ?? false;
+      notifyListeners();
+    }, fireImmediately: true);
   }
 
   bool _restored = false;
   bool _signedIn = false;
+  bool _outstanding = false;
 
   /// Whether the stored refresh token has been tried. Nothing is known before it has.
   bool get restored => _restored;
 
   bool get signedIn => _signedIn;
+
+  /// Whether a document the reader already accepted has changed since.
+  bool get hasOutstanding => _outstanding;
 }
 
 /// A pushed screen that a rightward drag from the edge takes you back from.
@@ -73,6 +88,14 @@ GoRouter appRouter(Ref ref) {
       if (!gate.signedIn) {
         return signingIn ? null : AppRoute.signIn.path;
       }
+      // Nothing else is reachable while a document is waiting to be accepted again.
+      if (gate.hasOutstanding) {
+        return location == AppRoute.agreements.path ? null : AppRoute.agreements.path;
+      }
+      if (location == AppRoute.agreements.path) {
+        return AppRoute.home.path;
+      }
+
       // The splash and the sign-in screens are dead ends once there is a session; everything
       // else the person asked for is theirs to see, so leave it alone.
       return signingIn || location == AppRoute.splash.path ? AppRoute.home.path : null;
@@ -144,6 +167,12 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.activity.path,
         name: AppRoute.activity.name,
         pageBuilder: (context, state) => _swipeable(state, const ActivityScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.agreements.path,
+        name: AppRoute.agreements.name,
+        pageBuilder: (context, state) =>
+            _swipeable(state, const OutstandingAgreementsScreen()),
       ),
       GoRoute(
         path: AppRoute.settings.path,

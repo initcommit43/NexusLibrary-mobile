@@ -6,7 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/app.dart';
 import 'package:nexus_library/src/core/ui/nexus_tab_bar.dart';
+import 'package:nexus_library/src/core/network/api_client.dart';
+import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/features/auth/application/auth_controller.dart';
+import 'package:nexus_library/src/features/auth/data/agreements_api.dart';
+import 'package:nexus_library/src/features/auth/domain/agreement.dart';
+import 'package:nexus_library/src/features/auth/presentation/outstanding_agreements_screen.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
@@ -33,16 +38,39 @@ class _FakeAuthController extends AuthController {
   void emit(AsyncValue<AuthUser?> value) => state = value;
 }
 
+/// Answers the outstanding-agreements read without a network, so the gate can be driven.
+class _StubAgreementsApi implements AgreementsApi {
+  _StubAgreementsApi({this.documents = const <AgreementDocument>[], this.fails = false});
+
+  final List<AgreementDocument> documents;
+  final bool fails;
+
+  @override
+  Future<List<AgreementDocument>> current() async => documents;
+
+  @override
+  Future<List<AgreementDocument>> outstanding() async {
+    if (fails) throw const NetworkFailure('NexusLibrary could not be reached.');
+    return documents;
+  }
+
+  @override
+  Future<void> accept(List<AcceptedAgreement> agreements) async {}
+}
+
 void main() {
   late _FakeAuthController auth;
   late ProviderContainer container;
 
   /// Everything is built here rather than in `setUp`, which runs outside the fake-async zone
   /// a widget test pumps in: a completer created there never completes while frames run.
-  Future<void> launch(WidgetTester tester) async {
+  Future<void> launch(WidgetTester tester, {AgreementsApi? agreements}) async {
     auth = _FakeAuthController();
     container = ProviderContainer(
-      overrides: [authControllerProvider.overrideWith(() => auth)],
+      overrides: [
+        authControllerProvider.overrideWith(() => auth),
+        agreementsApiProvider.overrideWithValue(agreements ?? _StubAgreementsApi()),
+      ],
     );
     addTearDown(container.dispose);
 
@@ -181,6 +209,59 @@ void main() {
 
       expect(find.byType(ProfileScreen), findsOneWidget);
       expect(tester.widget<NexusTabBar>(find.byType(NexusTabBar)).current, 3);
+    });
+  });
+
+  group('the agreements gate', () {
+    const AgreementDocument changed = AgreementDocument(
+      document: Agreement.terms,
+      version: '2026-10-01',
+      url: 'https://example.test/terms',
+    );
+
+    testWidgets('holds a session back while a document is waiting', (tester) async {
+      await launch(
+        tester,
+        agreements: _StubAgreementsApi(documents: <AgreementDocument>[changed]),
+      );
+
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OutstandingAgreementsScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+    });
+
+    testWidgets('lets a session through when nothing is outstanding', (tester) async {
+      await launch(tester);
+
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('lets a session through when the list could not be read', (tester) async {
+      // A prompt the app puts up, not a lock the server holds: a request that never landed
+      // is no reason to keep someone out of their own library.
+      await launch(tester, agreements: _StubAgreementsApi(fails: true));
+
+      auth.settleRestore(_reader);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('does not put it in the way of signing in', (tester) async {
+      await launch(
+        tester,
+        agreements: _StubAgreementsApi(documents: <AgreementDocument>[changed]),
+      );
+
+      auth.settleRestore(null);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
     });
   });
 }
