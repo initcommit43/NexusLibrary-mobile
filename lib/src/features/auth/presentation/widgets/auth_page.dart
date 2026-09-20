@@ -6,6 +6,10 @@ import '../../../../core/theme/nexus_type.dart';
 import '../../../../core/ui/date_wheel.dart';
 import '../../../../core/ui/inset_field.dart';
 
+/// Where the content of every signed-out screen starts, form or notice, so the two do not sit
+/// at different heights when one replaces the other.
+const double authTopInset = 112;
+
 /// The shell both auth screens sit in: the wordmark, a line about the product, and the form.
 ///
 /// Shared rather than copied so the two screens cannot drift apart — they differ only in their
@@ -20,7 +24,7 @@ class AuthPage extends StatelessWidget {
 
   /// Below the status bar. Not centred: a form that jumps as fields are added reads as two
   /// different screens rather than one.
-  static const double _topInset = 112;
+  static const double _topInset = authTopInset;
 
   final String blurb;
   final List<Widget> children;

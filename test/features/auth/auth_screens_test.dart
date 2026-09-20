@@ -10,6 +10,7 @@ import 'package:nexus_library/src/features/auth/domain/auth_refusals.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
+import 'package:nexus_library/src/core/ui/primary_button.dart';
 import 'package:nexus_library/src/features/auth/presentation/widgets/auth_page.dart';
 
 /// Records what a screen asked for without going near the network.
@@ -20,10 +21,24 @@ class _FakeAuthController extends AuthController {
   @override
   Future<AuthUser?> build() async => null;
 
+  /// Set to make the next call refuse, exactly as the real controller does: the failure goes
+  /// into state so the screen's inline message still works, and the outcome is read off it.
+  ApiFailure? signInFailure;
+  ApiFailure? registerFailure;
+
+  final List<String> resends = <String>[];
+
   @override
   Future<void> signIn({required String login, required String password}) async {
     signIns.add(<String, String>{'login': login, 'password': password});
+    final failure = signInFailure;
+    if (failure != null) {
+      state = AsyncError<AuthUser?>(failure, StackTrace.empty);
+    }
   }
+
+  @override
+  Future<void> resendVerification(String email) async => resends.add(email);
 
   @override
   Future<RegistrationOutcome> register({
@@ -40,6 +55,11 @@ class _FakeAuthController extends AuthController {
       'dateOfBirth': dateOfBirth,
       'acceptedAgreements': acceptedAgreements,
     });
+    final failure = registerFailure;
+    if (failure != null) {
+      state = AsyncError<AuthUser?>(failure, StackTrace.empty);
+      return RegistrationOutcome.of(failure);
+    }
     return RegistrationOutcome.awaitingVerification;
   }
 
@@ -277,6 +297,139 @@ void main() {
       await submitRegistration(tester);
 
       expect(auth.registrations, isEmpty);
+    });
+  });
+
+  group('register outcomes', () {
+    Future<void> fillAndSubmit(WidgetTester tester) async {
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'reader@example.com');
+      await tester.enterText(fields.at(1), 'reader');
+      await pickDate(tester, DateTime(2000, 9, 14));
+      await tester.enterText(fields.at(2), 'hunter2');
+      await tester.enterText(fields.at(3), 'hunter2');
+      await submitRegistration(tester);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a 202 names the inbox the link went to', (tester) async {
+      await pump(tester, const RegisterScreen());
+
+      await fillAndSubmit(tester);
+
+      expect(find.text('Check your email'), findsOneWidget);
+      expect(find.textContaining('reader@example.com'), findsOneWidget);
+      expect(find.text('Go to sign in'), findsOneWidget);
+      // No form left: registering opens no session, and there is nothing here to correct.
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('registration being closed is not shown as a bad form', (tester) async {
+      await pump(tester, const RegisterScreen());
+      auth.registerFailure = const ServerFailure(
+        'This app is not taking new accounts.',
+        status: 403,
+      );
+
+      await fillAndSubmit(tester);
+
+      expect(find.text('Sign-up is closed'), findsOneWidget);
+      expect(find.text('This app is not taking new accounts.'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('a deployment with no mailer says so', (tester) async {
+      await pump(tester, const RegisterScreen());
+      auth.registerFailure = const ServerFailure(
+        'Email verification is not available on this deployment.',
+        status: 501,
+      );
+
+      await fillAndSubmit(tester);
+
+      expect(find.text('Sign-up is unavailable'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('a correctable refusal keeps the form and its message', (tester) async {
+      await pump(tester, const RegisterScreen());
+      auth.registerFailure = const ServerFailure(
+        'Please check the highlighted fields.',
+        status: 400,
+        fieldErrors: <String, String>{'username': 'is already taken'},
+      );
+
+      await fillAndSubmit(tester);
+
+      expect(find.byType(TextField), findsWidgets);
+      expect(find.text('is already taken'), findsOneWidget);
+    });
+  });
+
+  group('sign in — unconfirmed address', () {
+    const ApiFailure unverified = ServerFailure(
+      'Confirm your email first.',
+      status: 403,
+      fieldErrors: <String, String>{'email': 'unverified'},
+    );
+
+    Future<void> signInAs(WidgetTester tester, String login) async {
+      await tester.enterText(find.byType(TextField).first, login);
+      await tester.enterText(find.byType(TextField).last, 'hunter2');
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('replaces the form with the inbox to open', (tester) async {
+      await pump(tester, const SignInScreen());
+      auth.signInFailure = unverified;
+
+      await signInAs(tester, 'reader@example.com');
+
+      expect(find.text('Confirm your email first'), findsOneWidget);
+      expect(find.textContaining('reader@example.com'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('sends another link to that address', (tester) async {
+      await pump(tester, const SignInScreen());
+      auth.signInFailure = unverified;
+      await signInAs(tester, 'reader@example.com');
+
+      await tester.tap(find.text('Send it again'));
+      await tester.pumpAndSettle();
+
+      expect(auth.resends, <String>['reader@example.com']);
+      // Says nothing about whether one was really sent, and cannot be asked twice.
+      expect(find.text('Another link is on its way.'), findsOneWidget);
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('has nothing to resend to when signed in by username', (tester) async {
+      await pump(tester, const SignInScreen());
+      auth.signInFailure = unverified;
+
+      await signInAs(tester, 'reader');
+
+      expect(find.textContaining('your email address'), findsOneWidget);
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNull,
+      );
+    });
+
+    testWidgets('goes back to the form', (tester) async {
+      await pump(tester, const SignInScreen());
+      auth.signInFailure = unverified;
+      await signInAs(tester, 'reader@example.com');
+
+      await tester.tap(find.text('Back to sign in'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Username or email'), findsOneWidget);
     });
   });
 }
