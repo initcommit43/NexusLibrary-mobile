@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nexus_library/src/core/network/api_client.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
+import 'package:nexus_library/src/core/ui/primary_button.dart';
+import 'package:nexus_library/src/features/auth/application/reset_link_cooldown.dart';
 import 'package:nexus_library/src/features/auth/data/auth_api.dart';
 import 'package:nexus_library/src/features/auth/presentation/forgot_password_screen.dart';
 
@@ -27,16 +31,23 @@ class _FakeAuthApi implements AuthApi {
 
 void main() {
   late _FakeAuthApi api;
+  late ProviderContainer container;
+  late GoRouter router;
 
   setUp(() => api = _FakeAuthApi());
 
   Future<void> pump(WidgetTester tester) async {
+    container = ProviderContainer(
+      overrides: [authApiProvider.overrideWithValue(api)],
+    );
+    addTearDown(container.dispose);
+
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [authApiProvider.overrideWithValue(api)],
+      UncontrolledProviderScope(
+        container: container,
         child: MaterialApp.router(
           theme: NexusTheme.light(),
-          routerConfig: GoRouter(
+          routerConfig: router = GoRouter(
             initialLocation: '/forgot',
             routes: <RouteBase>[
               GoRoute(
@@ -69,6 +80,8 @@ void main() {
     await ask(tester, '  reader@example.com ');
 
     expect(api.asked.single, 'reader@example.com');
+
+    await tester.pump(ResetLinkCooldown.window);
   });
 
   testWidgets('will not ask about nothing', (tester) async {
@@ -93,6 +106,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(TextField), findsNothing);
+
+    await tester.pump(ResetLinkCooldown.window);
   });
 
   testWidgets('reports a refusal rather than claiming a link was sent', (tester) async {
@@ -113,5 +128,84 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('sign in'), findsOneWidget);
+
+    await tester.pump(ResetLinkCooldown.window);
+  });
+
+  testWidgets('will not ask twice for the same address', (tester) async {
+    await pump(tester);
+    await ask(tester, 'reader@example.com');
+
+    // Left and opened again from scratch, which is what used to clear the hold.
+    await tester.tap(find.text('Back to sign in'));
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/forgot'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'reader@example.com');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+      isNull,
+    );
+    expect(find.textContaining('You can ask for another'), findsOneWidget);
+    await tester.tap(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+    expect(api.asked, hasLength(1));
+
+    await tester.pump(ResetLinkCooldown.window);
+  });
+
+  testWidgets('lets a different address through straight away', (tester) async {
+    await pump(tester);
+    await ask(tester, 'reader@example.com');
+    await tester.tap(find.text('Back to sign in'));
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/forgot'));
+    await tester.pumpAndSettle();
+
+    // The cap is per account, so another address is a different question.
+    await tester.enterText(find.byType(TextField).first, 'someone@example.com');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+      isNotNull,
+    );
+
+    await tester.pump(ResetLinkCooldown.window);
+  });
+
+  testWidgets('frees the button once the hold runs out', (tester) async {
+    await pump(tester);
+    await ask(tester, 'reader@example.com');
+    await tester.tap(find.text('Back to sign in'));
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/forgot'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'reader@example.com');
+    await tester.pumpAndSettle();
+
+    await tester.pump(ResetLinkCooldown.window);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+      isNotNull,
+    );
+    expect(find.textContaining('You can ask for another'), findsNothing);
+  });
+
+  testWidgets('a failed ask does not hold the button', (tester) async {
+    api.refuseWith = const NetworkFailure('NexusLibrary could not be reached.');
+    await pump(tester);
+
+    await ask(tester, 'reader@example.com');
+
+    // Nothing was asked for, so nothing is owed a wait.
+    expect(
+      tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+      isNotNull,
+    );
   });
 }

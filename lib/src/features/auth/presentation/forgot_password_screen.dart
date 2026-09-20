@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_failure.dart';
+import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_spacing.dart';
+import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
 import '../../../core/ui/inset_field.dart';
 import '../../../core/ui/primary_button.dart';
+import '../application/reset_link_cooldown.dart';
 import 'widgets/auth_failure_text.dart';
 import 'widgets/auth_notice.dart';
 import 'widgets/auth_page.dart';
@@ -35,6 +38,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Object? _failure;
 
   @override
+  void initState() {
+    super.initState();
+    // The hold is per address, so the button has to re-decide as the box changes.
+    _email.addListener(_onTyped);
+  }
+
+  void _onTyped() => setState(() {});
+
+  @override
   void dispose() {
     _email.dispose();
     super.dispose();
@@ -42,7 +54,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _send() async {
     final address = _email.text.trim();
-    if (address.isEmpty || _sending) {
+    final cooldown = ref.read(resetLinkCooldownProvider.notifier);
+    if (address.isEmpty || _sending || cooldown.holds(address)) {
       return;
     }
 
@@ -52,6 +65,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     });
     try {
       await ref.read(authApiProvider).forgotPassword(address);
+      // Started on the answer, not on the tap: a request that never landed asked for nothing
+      // and should not hold the button.
+      cooldown.start(address);
       if (mounted) {
         setState(() => _sent = true);
       }
@@ -68,6 +84,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Watched rather than read, so the button frees itself when the hold lets go.
+    ref.watch(resetLinkCooldownProvider);
+    final held = ref.read(resetLinkCooldownProvider.notifier).holds(_email.text);
+
     if (_sent) {
       return AuthNotice(
         title: 'Check your email',
@@ -103,12 +123,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         if (_failure != null) ...<Widget>[
           const SizedBox(height: NexusSpacing.md),
           AuthFailureText(error: _failure!),
+        ] else if (held) ...<Widget>[
+          const SizedBox(height: NexusSpacing.md),
+          Text(
+            'A link was just asked for. You can ask for another in a minute.',
+            textAlign: TextAlign.center,
+            style: NexusType.captionMd.copyWith(color: NexusColors.of(context).metaText),
+          ),
         ],
         const SizedBox(height: NexusSpacing.lg),
         PrimaryButton(
           label: 'Send reset link',
           busy: _sending,
-          onPressed: () => unawaited(_send()),
+          onPressed: held ? null : () => unawaited(_send()),
         ),
       ],
     );
