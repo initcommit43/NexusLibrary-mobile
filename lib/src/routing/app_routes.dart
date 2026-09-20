@@ -38,6 +38,9 @@ enum AppRoute {
   /// The name on the account and the address it is reached at.
   profileEdit('/settings/profile'),
 
+  /// A new password, which ends every other session the old one could have reached.
+  passwordEdit('/settings/password'),
+
   /// One title, tracked or not. Keyed by the catalogue rather than by an entry, so following a
   /// relation reaches a title nobody tracks yet. Open with `openMedia`.
   media('/media/:source/:externalId'),

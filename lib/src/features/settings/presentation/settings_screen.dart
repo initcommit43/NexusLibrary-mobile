@@ -163,6 +163,11 @@ class _Account extends ConsumerWidget {
             trailing: const _Chevron(),
             onPressed: () => context.pushNamed(AppRoute.profileEdit.name),
           ),
+          _Row(
+            label: 'Password',
+            trailing: const _Chevron(),
+            onPressed: () => context.pushNamed(AppRoute.passwordEdit.name),
+          ),
           const _ExportRow(),
           _Row(
             label: 'Sign out',

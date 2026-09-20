@@ -12,6 +12,7 @@ import '../features/home/presentation/module_picker_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/media/presentation/media_detail_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/settings/presentation/password_edit_screen.dart';
 import '../features/settings/presentation/profile_edit_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/browse/presentation/shelf_screen.dart';
@@ -153,6 +154,11 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.profileEdit.path,
         name: AppRoute.profileEdit.name,
         pageBuilder: (context, state) => _swipeable(state, const ProfileEditScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.passwordEdit.path,
+        name: AppRoute.passwordEdit.name,
+        pageBuilder: (context, state) => _swipeable(state, const PasswordEditScreen()),
       ),
       GoRoute(
         path: AppRoute.search.path,
