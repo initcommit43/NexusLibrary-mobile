@@ -113,15 +113,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               const SizedBox(height: NexusSpacing.md),
               Text(
                 'Username and email',
-                style: NexusType.displayXl.copyWith(
-                  color: colours.headingText,
-                  fontWeight: FontWeight.w600,
-                  // Matches every other page title. The design has since loosened this to
-                  // -3% (about -1 here), which the app has not followed yet; a lone -1 would
-                  // just make this title the odd one out.
-                  letterSpacing: -3,
-                  height: 1.3,
-                ),
+                style: NexusType.pageTitle.copyWith(color: colours.headingText),
               ),
               const SizedBox(height: NexusSpacing.xs),
               Text(

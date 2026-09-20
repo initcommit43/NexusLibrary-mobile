@@ -58,12 +58,7 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: NexusSpacing.md),
               Text(
                 'Settings',
-                style: NexusType.displayXl.copyWith(
-                  color: colours.headingText,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -3,
-                  height: 1.3,
-                ),
+                style: NexusType.pageTitle.copyWith(color: colours.headingText),
               ),
               const SizedBox(height: NexusSpacing.lg),
               const _Modules(),

@@ -188,12 +188,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                       children: <Widget>[
                         Text(
                           'Browse',
-                          style: NexusType.displayXl.copyWith(
-                            color: colours.headingText,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -3,
-                            height: 1.3,
-                          ),
+                          style: NexusType.pageTitle.copyWith(color: colours.headingText),
                         ),
                         if (module.namesTypes) ...<Widget>[
                           const SizedBox(height: NexusSpacing.lg),

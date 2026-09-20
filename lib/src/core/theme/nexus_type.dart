@@ -40,6 +40,22 @@ abstract final class NexusType {
     letterSpacing: -0.1,
   );
 
+  /// The title at the head of a page.
+  ///
+  /// Heavier than [displayXl], which is a brand decision rather than a text tier, and the one
+  /// place the scale is overridden rather than used as declared.
+  ///
+  /// Tracking is -3% of the size, as the design system states it. It was -3 *pixels* here and
+  /// in Figma until 2026-09-20, which at 34px is nearly -9% and closed the gaps between words:
+  /// single-word titles survived it and "Terms of Service" did not.
+  static const TextStyle pageTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 34,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+    letterSpacing: -1.02,
+  );
+
   static const TextStyle displayLg = TextStyle(
     fontFamily: fontFamily,
     fontSize: 28,

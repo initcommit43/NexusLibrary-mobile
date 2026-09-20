@@ -94,12 +94,7 @@ class _Header extends StatelessWidget {
             'NexusLibrary',
             // The wordmark sits outside the type ramp on purpose: it is set tighter and
             // heavier than displayXl, which is a brand decision rather than a text tier.
-            style: NexusType.displayXl.copyWith(
-              color: colours.headingText,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -3,
-              height: 1.3,
-            ),
+            style: NexusType.pageTitle.copyWith(color: colours.headingText),
           ),
         ],
       ),

@@ -78,12 +78,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                             _showing == _Feed.notifications ? 'Notifications' : 'Activity',
                             // The same treatment the wordmark uses, so a sub-page still
                             // reads as the same product.
-                            style: NexusType.displayXl.copyWith(
-                              color: colours.headingText,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -3,
-                              height: 1.3,
-                            ),
+                            style: NexusType.pageTitle.copyWith(color: colours.headingText),
                           ),
                           _MarkAllRead(showing: _showing),
                         ],
