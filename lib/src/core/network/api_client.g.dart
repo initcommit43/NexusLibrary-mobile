@@ -280,3 +280,52 @@ final class ApiClientProvider extends $FunctionalProvider<Dio, Dio, Dio>
 }
 
 String _$apiClientHash() => r'38065b1b7dfb560ae7b03b707bf9c9987f029b1c';
+
+/// Reads the documents a sign-up form must ask for, and records acceptance afterwards. On the
+/// authenticated client because two of its three endpoints are about a particular reader.
+
+@ProviderFor(agreementsApi)
+final agreementsApiProvider = AgreementsApiProvider._();
+
+/// Reads the documents a sign-up form must ask for, and records acceptance afterwards. On the
+/// authenticated client because two of its three endpoints are about a particular reader.
+
+final class AgreementsApiProvider
+    extends $FunctionalProvider<AgreementsApi, AgreementsApi, AgreementsApi>
+    with $Provider<AgreementsApi> {
+  /// Reads the documents a sign-up form must ask for, and records acceptance afterwards. On the
+  /// authenticated client because two of its three endpoints are about a particular reader.
+  AgreementsApiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'agreementsApiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$agreementsApiHash();
+
+  @$internal
+  @override
+  $ProviderElement<AgreementsApi> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AgreementsApi create(Ref ref) {
+    return agreementsApi(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AgreementsApi value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AgreementsApi>(value),
+    );
+  }
+}
+
+String _$agreementsApiHash() => r'dd38664249e72f602ba3a406e205c2c169b6b137';

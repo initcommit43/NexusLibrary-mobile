@@ -11,11 +11,13 @@ import '../domain/auth_session.dart';
 ///
 /// So neither half is left to a caller to remember: [nativeSessionRequest] stamps every such
 /// request, and [readSession] refuses any answer that came back a browser session.
-const String _nativeClient = 'NATIVE';
+/// `dev.nexus.auth.AuthClient.NATIVE`. Public because the agreement endpoints take it as a
+/// query parameter rather than a body field, and must not spell it a second time.
+const String nativeClient = 'NATIVE';
 
-/// Adds `client` to a session-opening request body. `dev.nexus.auth.AuthClient.NATIVE`.
+/// Adds `client` to a session-opening request body.
 Map<String, dynamic> nativeSessionRequest(Map<String, dynamic> fields) =>
-    <String, dynamic>{...fields, 'client': _nativeClient};
+    <String, dynamic>{...fields, 'client': nativeClient};
 
 /// Reads a session response, or says exactly what went wrong with it.
 AuthSession readSession(dynamic body) {

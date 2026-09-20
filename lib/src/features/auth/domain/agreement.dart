@@ -1,0 +1,62 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'agreement.g.dart';
+
+/// A document a reader has to accept. Mirrors `dev.nexus.auth.agreements.Agreement`.
+///
+/// Deliberately has no `unknown` fallback, unlike the catalogue enums: a value this app cannot
+/// name is a document it cannot show, and recording acceptance of something nobody was shown
+/// is worse than refusing to draw the form at all.
+@JsonEnum(valueField: 'wire')
+enum Agreement {
+  terms('TERMS'),
+  privacy('PRIVACY'),
+
+  /// Native only. The web is never asked for it.
+  eula('EULA'),
+
+  /// Web only, because the app stores its session in the keychain and sets no cookies. Carried
+  /// so the map is total, not because it is expected.
+  cookies('COOKIES');
+
+  const Agreement(this.wire);
+
+  /// The name the API uses.
+  final String wire;
+}
+
+/// A document as `GET /agreements` describes it: which one, which version, and where to read it.
+@JsonSerializable(createToJson: false)
+class AgreementDocument {
+  const AgreementDocument({
+    required this.document,
+    required this.version,
+    required this.url,
+  });
+
+  factory AgreementDocument.fromJson(Map<String, dynamic> json) =>
+      _$AgreementDocumentFromJson(json);
+
+  final Agreement document;
+
+  /// Opaque, and compared only for equality by the server. Sent back untouched.
+  final String version;
+
+  /// Where the text lives. The app links out rather than shipping copies, which would go stale
+  /// against the version it is accepting.
+  final String url;
+
+  /// What to send back to accept this exact version.
+  AcceptedAgreement get accepted => AcceptedAgreement(document: document, version: version);
+}
+
+/// One acceptance, as both the register body and `POST /agreements/accept` take it.
+@JsonSerializable(createFactory: false)
+class AcceptedAgreement {
+  const AcceptedAgreement({required this.document, required this.version});
+
+  final Agreement document;
+  final String version;
+
+  Map<String, dynamic> toJson() => _$AcceptedAgreementToJson(this);
+}

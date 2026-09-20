@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/auth/data/auth_api.dart';
+import '../../features/auth/data/agreements_api.dart';
 import '../../features/auth/data/auth_interceptor.dart';
 import '../config/app_config.dart';
 import '../storage/token_store.dart';
@@ -58,3 +59,8 @@ Dio apiClient(Ref ref) {
   client.interceptors.add(ref.watch(authInterceptorProvider));
   return client;
 }
+
+/// Reads the documents a sign-up form must ask for, and records acceptance afterwards. On the
+/// authenticated client because two of its three endpoints are about a particular reader.
+@Riverpod(keepAlive: true)
+AgreementsApi agreementsApi(Ref ref) => AgreementsApi(ref.watch(apiClientProvider));
