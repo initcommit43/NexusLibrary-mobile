@@ -93,6 +93,34 @@ void main() {
     });
   });
 
+  group('the dates on a book', () {
+    test('says the year once, and not a day Open Library never published', () {
+      // The adapter dates a book to January the first of its first-publication year so a
+      // shelf can sort. Printing that day as a fact would be inventing it.
+      final rows = infoFacts(dune());
+
+      expect(rows.map((fact) => '${fact.label}: ${fact.summary}'), contains('First published: 1965'));
+      expect(rows.map((fact) => fact.label), isNot(contains('Start date')));
+    });
+
+    test('prefers what the work itself says, where it says anything', () {
+      final rows = infoFacts(
+        dune(detail: <String, dynamic>{'firstPublished': 'August 1, 1965'}),
+      );
+
+      expect(
+        rows.map((fact) => '${fact.label}: ${fact.summary}'),
+        contains('First published: August 1, 1965'),
+      );
+      expect(rows.map((fact) => fact.label), isNot(contains('Start date')));
+    });
+
+    test('still dates a title whose source publishes a real one', () {
+      // An anime knows the day it started, so that row stays.
+      expect(infoFacts(reZero()).map((fact) => fact.label), contains('Start date'));
+    });
+  });
+
   group('headlineStats', () {
     test('leads with the airing countdown, then the scores and counts', () {
       final now = DateTime.utc(2026, 9, 16, 12);

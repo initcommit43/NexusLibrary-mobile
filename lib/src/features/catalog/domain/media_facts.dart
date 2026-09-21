@@ -89,6 +89,20 @@ List<InfoFact> infoFacts(MediaDetail media) {
 
   final studios = _companies(detail, main: true);
 
+  // Open Library knows a first-publication year and no finer, so the adapter dates a book to
+  // that January to give a shelf something to sort by. The day is invented, and a detail page
+  // that prints "Jan 1, 1965" states it as a fact. A book says the year instead.
+  final published =
+      readFact(detail['firstPublished']) ??
+      (media.mediaType == MediaType.book && media.releaseDate != null
+          ? '${media.releaseDate!.year}'
+          : null);
+
+  // And never twice: where the year is already printed above, the start date adds nothing.
+  final startDate = media.releaseDate;
+  final startsElsewhere =
+      startDate != null && published != null && published.contains('${startDate.year}');
+
   return <InfoFact>[
     ?listed('Genres', _plainValues(meta['genres'])),
     ?plain('Episodes', readFact(meta['episodes'])),
@@ -98,8 +112,11 @@ List<InfoFact> infoFacts(MediaDetail media) {
     ?plain('Runtime', _minutes(meta['runtimeMinutes'] ?? detail['runtime'])),
     ?plain('Seasons', readFact(meta['seasons'])),
     ?plain('Pages', readFact(meta['pageCount'])),
-    ?plain('First published', readFact(detail['firstPublished'])),
-    ?plain('Start date', media.releaseDate == null ? null : shortDate(media.releaseDate!)),
+    ?plain('First published', published),
+    ?plain(
+      'Start date',
+      startDate == null || startsElsewhere ? null : shortDate(startDate),
+    ),
     ?plain('Season', _season(detail)),
     // Studios come from the detail when it is loaded, since only there are they split by role
     // and carry the id their own page needs.

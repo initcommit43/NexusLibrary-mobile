@@ -191,3 +191,19 @@ MediaDetail reZero({
   },
   entry: entry,
 );
+
+/// An Open Library book. Its date is the fabricated January the adapter builds from the work's
+/// first-publication year, which is the only thing Open Library knows.
+MediaDetail dune({Map<String, dynamic>? detail, DateTime? releaseDate}) => MediaDetail(
+  mediaType: MediaType.book,
+  source: Source.openLibrary,
+  externalId: 'OL27448W',
+  title: 'Dune',
+  releaseDate: releaseDate ?? DateTime.utc(1965),
+  itemState: ItemState.released,
+  metadata: <String, dynamic>{
+    'summary': 'Set on the desert planet Arrakis.',
+    'pageCount': 604,
+    'detail': detail ?? <String, dynamic>{},
+  },
+);
