@@ -80,6 +80,24 @@ void main() {
       expect(moduleForSlug('games')!.namesTypes, isFalse);
     });
 
+    test('names the medium on an in-progress shelf only where two share a verb', () {
+      // A film and a show are both "watching", so the shelves have to say which is which.
+      final film = moduleForSlug('film')!;
+      expect(
+        film.types.map((type) => inProgressShelfLabel(film, type)),
+        <String>['Watching Films', 'Watching Shows'],
+      );
+
+      final anime = moduleForSlug('anime')!;
+      expect(
+        anime.types.map((type) => inProgressShelfLabel(anime, type)),
+        <String>['Watching', 'Reading'],
+      );
+
+      final games = moduleForSlug('games')!;
+      expect(inProgressShelfLabel(games, games.types.single), 'Playing');
+    });
+
     test('gives each medium its own verb', () {
       final anime = moduleForSlug('anime')!;
       expect(anime.types.map((t) => t.inProgressVerb), <String>['Watching', 'Reading']);

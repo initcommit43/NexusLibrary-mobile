@@ -17,6 +17,8 @@ class HomePoster {
     required this.title,
     required this.caption,
     this.coverUrl,
+    this.entryId,
+    this.rating,
     this.progress,
     this.showsStatus = true,
   });
@@ -34,6 +36,14 @@ class HomePoster {
   final String caption;
 
   final String? coverUrl;
+
+  /// The reader's entry, where this is one of their own titles. What a footer with nothing to
+  /// count still needs: a film is marked watched against its entry.
+  final int? entryId;
+
+  /// The reader's score, shown only where there is no progress to put on that line instead.
+  /// A film has no unit and nothing to count, so its own rating is the useful thing to say.
+  final int? rating;
 
   /// What the footer steps and shows. Only a title the reader is partway through has one; a
   /// catalogue cover has nothing to count.
@@ -54,12 +64,19 @@ class PosterProgress {
     this.unit,
   });
 
-  factory PosterProgress.of(TrackedItem entry) => PosterProgress(
-    entryId: entry.id,
-    current: entry.progressCurrent ?? 0,
-    max: entry.progressMax,
-    unit: entry.progressUnit,
-  );
+  /// The progress a card can draw, or null where there is none to draw.
+  ///
+  /// A film has no unit at all, because nobody counts a film in anything. There is no figure
+  /// to print and no step to offer, and a nought in that place would claim the reader is
+  /// nought minutes into it.
+  static PosterProgress? of(TrackedItem entry) => entry.progressUnit == null
+      ? null
+      : PosterProgress(
+          entryId: entry.id,
+          current: entry.progressCurrent ?? 0,
+          max: entry.progressMax,
+          unit: entry.progressUnit,
+        );
 
   final int entryId;
   final int current;
@@ -130,26 +147,75 @@ String? airingCountdown(DateTime airingAt, {DateTime? now}) {
 
 String _plural(int count, String noun) => '$count $noun${count == 1 ? '' : 's'}';
 
-/// What an entry's `metadata.nextEpisode` says, or null where nothing is airing.
+/// What an entry's next episode is, or null where nothing is airing.
+///
+/// Two keys, because two modules count episodes differently. Anime numbers them straight
+/// through a series, so `nextEpisode` carries the number alone; a show numbers them inside a
+/// season, and `nextSeasonEpisode` carries both.
 ///
 /// Read defensively rather than modelled: the shape belongs to the module, and an installed
 /// build cannot be corrected when a module changes what it carries.
-({int episode, DateTime airingAt})? nextEpisodeOf(TrackedItem entry) {
-  final next = entry.metadata['nextEpisode'];
-  if (next is! Map) return null;
+({int? season, int episode, DateTime airingAt, bool precise})? nextEpisodeOf(TrackedItem entry) =>
+    _airingFrom(entry.metadata['nextEpisode'], precise: true) ??
+    _airingFrom(entry.metadata['nextSeasonEpisode'], precise: false);
 
-  final episode = next['episode'];
-  final airingAt = next['airingAt'];
+({int? season, int episode, DateTime airingAt, bool precise})? _airingFrom(
+  Object? raw, {
+  required bool precise,
+}) {
+  if (raw is! Map) return null;
+
+  final episode = raw['episode'];
+  final airingAt = raw['airingAt'];
   if (episode is! int || airingAt is! int) return null;
 
+  final season = raw['season'];
   // Seconds since the epoch, as the adapter stores it.
-  return (episode: episode, airingAt: DateTime.fromMillisecondsSinceEpoch(airingAt * 1000));
+  return (
+    season: season is int ? season : null,
+    episode: episode,
+    airingAt: DateTime.fromMillisecondsSinceEpoch(airingAt * 1000),
+    precise: precise,
+  );
 }
 
 /// "Ep 10 in 3 hours", or "Ep 10 out now" once the time has passed.
-String airingCaption(int episode, DateTime airingAt, {DateTime? now}) {
+///
+/// A show names its season as well — "S2 E8" — because the eighth episode of a show means
+/// nothing on its own, where an anime's numbering runs through the whole series.
+///
+/// [precise] is whether the source knows the hour. AniList gives an exact airing time and can
+/// be counted down to the minute; TMDB gives a date, which the adapter pins to a morning hour
+/// so it has something to store. Counting that down in hours would be inventing a broadcast
+/// time nobody published, so a dated episode counts in whole days and says no more.
+String airingCaption(
+  int episode,
+  DateTime airingAt, {
+  int? season,
+  bool precise = true,
+  DateTime? now,
+}) {
+  final number = season == null ? 'Ep $episode' : 'S$season E$episode';
+
+  if (!precise) {
+    final days = _daysUntil(airingAt, now);
+    if (days == null) return '$number out now';
+    return days == 0 ? '$number today' : '$number in ${_plural(days, 'day')}';
+  }
+
   final left = airingCountdown(airingAt, now: now);
-  return left == null ? 'Ep $episode out now' : 'Ep $episode in $left';
+  return left == null ? '$number out now' : '$number in $left';
+}
+
+/// Whole days between two dates, or null once the date has passed. Compared as dates rather
+/// than as a duration: something airing tonight is airing today, not in nought days.
+int? _daysUntil(DateTime airingAt, DateTime? now) {
+  final from = (now ?? DateTime.now()).toUtc();
+  final at = airingAt.toUtc();
+  final days = DateTime.utc(at.year, at.month, at.day)
+      .difference(DateTime.utc(from.year, from.month, from.day))
+      .inDays;
+  return days < 0 ? null : days;
 }
 
 /// How far through a title the reader is, named by what the number counts.

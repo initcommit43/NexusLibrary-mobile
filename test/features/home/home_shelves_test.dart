@@ -4,6 +4,7 @@ import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/progress_unit.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/domain/tracking_status.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_shelf.dart';
@@ -80,6 +81,9 @@ class _FakeEntriesApi implements EntriesApi {
 /// Mirrors what the AniList adapter nominates for home: trending and newly added, in that
 /// order, with a browse-only row in between to prove it is skipped.
 class _FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   final List<String> browsed = <String>[];
   final List<int> pagesAsked = <int>[];
 

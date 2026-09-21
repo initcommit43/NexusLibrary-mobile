@@ -129,6 +129,16 @@ ModuleMediaType? moduleMediaTypeFor(MediaType? mediaType) {
   return null;
 }
 
+/// What a module's in-progress shelf is called.
+///
+/// The verb alone where it is unambiguous, and the verb with the medium after it where it is
+/// not: a module holding both films and shows would otherwise head two shelves "Watching",
+/// leaving the reader no way to tell which list they are looking at.
+String inProgressShelfLabel(NexusModule module, ModuleMediaType type) {
+  final sharing = module.types.where((other) => other.inProgressVerb == type.inProgressVerb);
+  return sharing.length > 1 ? '${type.inProgressVerb} ${type.label}' : type.inProgressVerb;
+}
+
 /// What a shelf is called, in the words of the medium it holds.
 ///
 /// Only the two statuses that describe an activity change their wording: you plan to watch a

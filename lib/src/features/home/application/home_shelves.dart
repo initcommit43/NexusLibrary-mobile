@@ -37,11 +37,18 @@ Future<List<HomeShelf>> homeShelves(Ref ref) async {
 List<HomeShelf> _airing(NexusModule module, List<TrackedItem> library) {
   final owned = _ofModule(module, library).where((e) => e.status == TrackingStatus.inProgress);
 
-  final counting = <({TrackedItem entry, int episode, DateTime airingAt})>[];
+  final counting =
+      <({TrackedItem entry, int? season, int episode, DateTime airingAt, bool precise})>[];
   for (final entry in owned) {
     final next = nextEpisodeOf(entry);
     if (next != null) {
-      counting.add((entry: entry, episode: next.episode, airingAt: next.airingAt));
+      counting.add((
+        entry: entry,
+        season: next.season,
+        episode: next.episode,
+        airingAt: next.airingAt,
+        precise: next.precise,
+      ));
     }
   }
   counting.sort((a, b) => a.airingAt.compareTo(b.airingAt));
@@ -58,7 +65,12 @@ List<HomeShelf> _airing(NexusModule module, List<TrackedItem> library) {
               source: row.entry.source,
               externalId: row.entry.externalId,
               title: row.entry.title,
-              caption: airingCaption(row.episode, row.airingAt),
+              caption: airingCaption(
+                row.episode,
+                row.airingAt,
+                season: row.season,
+                precise: row.precise,
+              ),
               coverUrl: row.entry.coverUrl,
               progress: PosterProgress.of(row.entry),
               showsStatus: false,
@@ -87,7 +99,7 @@ List<HomeShelf> _inProgress(NexusModule module, List<TrackedItem> library) {
     for (final type in module.types)
       HomeShelf(
         key: 'in-progress-${type.mediaType.wire}',
-        label: type.inProgressVerb,
+        label: inProgressShelfLabel(module, type),
         wraps: true,
         posters: library
             .where(
@@ -96,21 +108,36 @@ List<HomeShelf> _inProgress(NexusModule module, List<TrackedItem> library) {
                   entry.status == TrackingStatus.inProgress &&
                   !counting.contains(entry.id),
             )
-            .map(
-              (entry) => HomePoster(
-                key: '${entry.id}',
-                source: entry.source,
-                externalId: entry.externalId,
-                title: entry.title,
-                caption: progressCaption(entry) ?? '',
-                coverUrl: entry.coverUrl,
-                progress: PosterProgress.of(entry),
-                showsStatus: !_watchedTypes.contains(type.mediaType),
-              ),
-            )
+            .map(_poster)
             .toList(),
       ),
   ];
+}
+
+/// One of the reader's own titles, as its card reads.
+///
+/// The caption and the footer are two different things to say, and where they would say the
+/// same one the caption gives way. Playtime is the case that forces it: "191 h" over "191 h"
+/// is not a card, it is a stutter. A film has nothing to count at all. Both then carry the
+/// reader's own score instead, which is the one thing left worth knowing about a title they
+/// are already partway through.
+HomePoster _poster(TrackedItem entry) {
+  final progress = PosterProgress.of(entry);
+  final caption = progressCaption(entry) ?? '';
+  final repeats = progress != null && caption == progress.figure;
+
+  return HomePoster(
+    key: '${entry.id}',
+    source: entry.source,
+    externalId: entry.externalId,
+    title: entry.title,
+    caption: repeats ? '' : caption,
+    coverUrl: entry.coverUrl,
+    entryId: entry.id,
+    rating: repeats || entry.progressUnit == null ? entry.rating : null,
+    progress: progress,
+    showsStatus: !_watchedTypes.contains(entry.mediaType),
+  );
 }
 
 /// The catalogue rows the adapters mark for home, grouped by row rather than by media type.

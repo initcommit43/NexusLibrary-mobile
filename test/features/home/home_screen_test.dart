@@ -11,6 +11,7 @@ import 'package:nexus_library/src/core/theme/nexus_spacing.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
 import 'package:nexus_library/src/core/ui/poster_card.dart';
 import 'package:nexus_library/src/core/ui/rating_tag.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/studio_works.dart';
 import 'package:nexus_library/src/features/catalog/domain/filter_field.dart';
@@ -59,6 +60,7 @@ class _FakeEntriesApi implements EntriesApi {
 
   List<TrackedItem> entries;
   final List<(int, int?)> updates = <(int, int?)>[];
+  final List<(int, TrackingStatus?)> statuses = <(int, TrackingStatus?)>[];
   bool refuses = false;
 
   @override
@@ -73,6 +75,7 @@ class _FakeEntriesApi implements EntriesApi {
   @override
   Future<TrackedItem> update(int entryId, EntryUpdate change) async {
     updates.add((entryId, change.progressCurrent));
+    statuses.add((entryId, change.status));
     if (refuses) {
       throw const NetworkFailure('offline');
     }
@@ -82,6 +85,7 @@ class _FakeEntriesApi implements EntriesApi {
       title: before.title,
       mediaType: before.mediaType,
       externalId: before.externalId,
+      status: change.status ?? before.status,
       progressCurrent: change.progressCurrent,
       progressMax: before.progressMax,
       progressUnit: before.progressUnit,
@@ -101,6 +105,9 @@ class _FakeEntriesApi implements EntriesApi {
 
 /// One trending row, holding a title the reader already has and one they do not.
 class _FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   @override
   Future<List<BrowseShelf>> shelves(MediaType mediaType) async =>
       const <BrowseShelf>[
@@ -165,8 +172,12 @@ class _FakeCatalogApi implements CatalogApi {
 }
 
 class _FakeModuleStore implements ModuleStore {
+  _FakeModuleStore([this.slug = 'anime']);
+
+  final String slug;
+
   @override
-  Future<String?> read() async => 'anime';
+  Future<String?> read() async => slug;
 
   @override
   Future<void> write(String slug) async {}
@@ -175,7 +186,11 @@ class _FakeModuleStore implements ModuleStore {
 void main() {
   late _FakeEntriesApi api;
 
-  Future<void> pump(WidgetTester tester, List<TrackedItem> entries) async {
+  Future<void> pump(
+    WidgetTester tester,
+    List<TrackedItem> entries, {
+    String module = 'anime',
+  }) async {
     api = _FakeEntriesApi(entries);
     // A phone's width, and tall enough that every shelf builds; a real phone scrolls to the
     // lower ones.
@@ -188,7 +203,7 @@ void main() {
         overrides: [
           entriesApiProvider.overrideWithValue(api),
           catalogApiProvider.overrideWithValue(_FakeCatalogApi()),
-          moduleStoreProvider.overrideWithValue(_FakeModuleStore()),
+          moduleStoreProvider.overrideWithValue(_FakeModuleStore(module)),
         ],
         child: MaterialApp.router(
           theme: NexusTheme.light(),
@@ -235,6 +250,34 @@ void main() {
       find.descendant(of: cardOf('Frieren'), matching: find.text('23/28')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a film has no count, so it offers the one move it has', (tester) async {
+    await pump(
+      tester,
+      <TrackedItem>[
+        _entry(
+          7,
+          title: 'Dune: Part Two',
+          mediaType: MediaType.movie,
+          progressCurrent: null,
+          progressMax: null,
+          progressUnit: null,
+          rating: 91,
+        ),
+      ],
+      module: 'film',
+    );
+
+    final card = cardOf('Dune: Part Two');
+    // Nothing to count, so the reader's own score takes that line instead.
+    expect(find.descendant(of: card, matching: find.text('9.1')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('+ Ep')), findsNothing);
+
+    await tester.tap(find.descendant(of: card, matching: find.text('Watched')));
+    await tester.pumpAndSettle();
+
+    expect(api.statuses, <(int, TrackingStatus?)>[(7, TrackingStatus.completed)]);
   });
 
   testWidgets('a card opens its title, and the step button does not', (tester) async {
@@ -474,12 +517,29 @@ void main() {
         ),
       ]);
 
-      // Twice: the caption already reads playtime in hours, and the footer count matches it.
+      // Once, in the footer. The caption would have said the same words, so it gives way.
       expect(
         find.descendant(of: cardOf('A game'), matching: find.text('191 h')),
-        findsNWidgets(2),
+        findsOneWidget,
       );
       expect(find.text('+ Ep'), findsNothing);
+    });
+
+    testWidgets('a game with a score puts it where the repeated figure was', (tester) async {
+      await pump(tester, <TrackedItem>[
+        _entry(
+          1,
+          title: 'A game',
+          progressCurrent: 11460,
+          progressMax: null,
+          progressUnit: ProgressUnit.minutes,
+          rating: 94,
+        ),
+      ]);
+
+      final card = cardOf('A game');
+      expect(find.descendant(of: card, matching: find.text('191 h')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('9.4')), findsOneWidget);
     });
   });
 }

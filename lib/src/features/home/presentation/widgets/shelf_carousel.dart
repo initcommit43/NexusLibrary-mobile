@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/domain/tracking_status.dart';
 import '../../../../core/theme/nexus_colors.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/theme/nexus_spacing.dart';
@@ -116,10 +117,19 @@ class _ShelfCard extends ConsumerWidget {
   final HomePoster poster;
   final double width;
 
+  /// What sits under the caption. A title with something to count gets its step and its
+  /// figure; a film counts nothing, so the one thing left to say about it is that it has been
+  /// watched. A catalogue cover, which is neither, gets no footer at all.
+  Widget? _footer() {
+    final progress = poster.progress;
+    if (progress != null) return _ProgressFooter(progress: progress);
+
+    final entryId = poster.entryId;
+    return entryId == null ? null : _WatchedMark(entryId: entryId);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final progress = poster.progress;
-
     return GestureDetector(
       onTap: () => openMedia(context, source: poster.source, externalId: poster.externalId),
       behavior: HitTestBehavior.opaque,
@@ -137,7 +147,68 @@ class _ShelfCard extends ConsumerWidget {
           source: poster.source,
           externalId: poster.externalId,
         ),
-        footer: progress == null ? null : _ProgressFooter(progress: progress),
+        rating: poster.rating,
+        footer: _footer(),
+      ),
+    );
+  }
+}
+
+/// The one thing there is to say about a film on a shelf: that it has been watched.
+///
+/// A film has no unit and so no progress to step. Completing it is the only move the card can
+/// offer, and it is the move a reader on a "Watching" shelf actually wants.
+class _WatchedMark extends ConsumerStatefulWidget {
+  const _WatchedMark({required this.entryId});
+
+  final int entryId;
+
+  @override
+  ConsumerState<_WatchedMark> createState() => _WatchedMarkState();
+}
+
+class _WatchedMarkState extends ConsumerState<_WatchedMark> {
+  bool _saving = false;
+
+  Future<void> _complete() async {
+    if (_saving) return;
+    _saving = true;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref
+          .read(libraryProvider.notifier)
+          .edit(widget.entryId, const EntryUpdate(status: TrackingStatus.completed));
+    } on Object {
+      messenger?.showSnackBar(const SnackBar(content: Text('Could not save that. Try again.')));
+    } finally {
+      _saving = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: GestureDetector(
+        onTap: _complete,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: PosterCard.footerHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: NexusPalette.primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(NexusRadius.full),
+          ),
+          child: Text(
+            'Watched',
+            style: NexusType.captionMd.copyWith(
+              color: NexusPalette.primary,
+              fontWeight: FontWeight.w600,
+              height: 1,
+            ),
+          ),
+        ),
       ),
     );
   }

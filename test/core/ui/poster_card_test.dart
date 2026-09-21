@@ -84,6 +84,28 @@ void main() {
     });
   });
 
+  group('the caption line', () {
+    testWidgets('is not reserved where the medium has nothing to count', (tester) async {
+      // A film has no progress unit, so it has no figure and no countdown to print.
+      await pump(tester, const PosterCard(title: 'Dune: Part Two', caption: ''));
+
+      expect(
+        tester.getSize(find.byType(PosterCard)).height,
+        lessThan(PosterCard.heightFor(PosterCard.defaultWidth)),
+      );
+    });
+
+    testWidgets('is kept for a rating with nothing beside it', (tester) async {
+      await pump(tester, const PosterCard(title: 'Dune: Part Two', caption: '', rating: 91));
+
+      expect(find.byType(RatingTag), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(PosterCard)).height,
+        PosterCard.heightFor(PosterCard.defaultWidth),
+      );
+    });
+  });
+
   testWidgets('a footer adds exactly the height it reserves', (tester) async {
     await pump(
       tester,

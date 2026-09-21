@@ -108,24 +108,28 @@ class PosterCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(height: NexusSpacing.xs),
-          SizedBox(
-            height: _captionHeight,
-            width: width,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    caption,
-                    style: NexusType.captionSm.copyWith(color: colours.metaText),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          // A film has nothing to say on this line — no unit, so no progress and no rating —
+          // and an empty line reserved under every cover reads as a missing one.
+          if (caption.isNotEmpty || rating != null) ...<Widget>[
+            const SizedBox(height: NexusSpacing.xs),
+            SizedBox(
+              height: _captionHeight,
+              width: width,
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      caption,
+                      style: NexusType.captionSm.copyWith(color: colours.metaText),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                if (rating != null) RatingTag(rating: rating!),
-              ],
+                  if (rating != null) RatingTag(rating: rating!),
+                ],
+              ),
             ),
-          ),
+          ],
           if (footer != null) ...<Widget>[
             const SizedBox(height: NexusSpacing.xs),
             SizedBox(height: footerHeight, width: width, child: footer),

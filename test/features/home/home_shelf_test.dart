@@ -65,6 +65,35 @@ void main() {
     test('says an episode is out once its time has passed', () {
       expect(airingCaption(10, now.subtract(const Duration(hours: 1)), now: now), 'Ep 10 out now');
     });
+
+    test('names the season where episodes are numbered inside one', () {
+      expect(
+        airingCaption(8, now.add(const Duration(days: 2)), season: 2, now: now),
+        'S2 E8 in 2 days',
+      );
+    });
+
+    test('counts a dated episode in whole days, since the hour is not published', () {
+      // TMDB gives a date; the adapter pins it to a morning hour so it has something to
+      // store. Counting that down in hours would invent a broadcast time.
+      expect(
+        airingCaption(8, now.add(const Duration(days: 2)), season: 2, precise: false, now: now),
+        'S2 E8 in 2 days',
+      );
+      expect(
+        airingCaption(8, now.add(const Duration(hours: 5)), season: 2, precise: false, now: now),
+        'S2 E8 today',
+      );
+      // Even 20 hours out can still be tomorrow, and says so rather than counting hours.
+      expect(
+        airingCaption(8, now.add(const Duration(hours: 20)), season: 2, precise: false, now: now),
+        'S2 E8 in 1 day',
+      );
+      expect(
+        airingCaption(8, now.subtract(const Duration(days: 1)), season: 2, precise: false, now: now),
+        'S2 E8 out now',
+      );
+    });
   });
 
   group('nextEpisodeOf', () {
@@ -89,6 +118,52 @@ void main() {
         nextEpisodeOf(_entry(metadata: {'nextEpisode': <String, dynamic>{'episode': '12'}})),
         isNull,
       );
+    });
+
+    test('carries no season where the module numbers straight through', () {
+      final next = nextEpisodeOf(
+        _entry(metadata: <String, dynamic>{
+          'nextEpisode': <String, dynamic>{'episode': 12, 'airingAt': 1789000000},
+        }),
+      );
+
+      expect(next?.season, isNull);
+    });
+
+    test('knows an anime carries an hour and a show carries only a date', () {
+      final anime = nextEpisodeOf(
+        _entry(metadata: <String, dynamic>{
+          'nextEpisode': <String, dynamic>{'episode': 12, 'airingAt': 1789000000},
+        }),
+      );
+      final show = nextEpisodeOf(
+        _entry(metadata: <String, dynamic>{
+          'nextSeasonEpisode': <String, dynamic>{
+            'season': 2,
+            'episode': 8,
+            'airingAt': 1789000000,
+          },
+        }),
+      );
+
+      expect(anime?.precise, isTrue);
+      expect(show?.precise, isFalse);
+    });
+
+    test('reads a show, which numbers its episodes inside a season', () {
+      final next = nextEpisodeOf(
+        _entry(metadata: <String, dynamic>{
+          'nextSeasonEpisode': <String, dynamic>{
+            'season': 2,
+            'episode': 8,
+            'airingAt': 1789000000,
+          },
+        }),
+      );
+
+      expect(next?.season, 2);
+      expect(next?.episode, 8);
+      expect(next?.airingAt, DateTime.fromMillisecondsSinceEpoch(1789000000 * 1000));
     });
   });
 
@@ -193,7 +268,12 @@ void main() {
     });
 
     test('counts an entry with nothing recorded from nought', () {
-      expect(PosterProgress.of(_entry(progressUnit: ProgressUnit.episodes)).current, 0);
+      expect(PosterProgress.of(_entry(progressUnit: ProgressUnit.episodes))!.current, 0);
+    });
+
+    test('has no progress at all where the medium has no unit', () {
+      // A film. Nobody counts a film in anything, so there is no figure and no step.
+      expect(PosterProgress.of(_entry()), isNull);
     });
   });
 }
