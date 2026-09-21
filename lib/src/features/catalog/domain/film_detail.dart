@@ -46,7 +46,7 @@ MediaDetailView readFilmDetail(Map<String, dynamic> detail) {
         DetailScore(
           label: 'Viewers',
           value: '${(rating * 10).round()}%',
-          hint: votes is num && votes > 0 ? '${groupThousands(votes)} votes' : null,
+          count: votes is num && votes > 0 ? votes.round() : null,
         ),
     ],
   );

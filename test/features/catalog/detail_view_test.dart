@@ -106,7 +106,7 @@ void main() {
       'Critics 96%',
       'Players 89%',
     ]);
-    expect(view.scores.last.hint, '3,400 ratings');
+    expect(view.scores.last.count, 3400);
     expect(view.trailer?.url, 'https://www.youtube.com/watch?v=yt1');
   });
 
@@ -130,7 +130,7 @@ void main() {
     expect(view.staff.single.name, 'Lana Wachowski');
     expect(view.recommendations.single.year, 2003);
     expect(view.scores.single.value, '82%');
-    expect(view.scores.single.hint, '25,000 votes');
+    expect(view.scores.single.count, 25000);
   });
 
   test('Open Library reads authors, subjects and a rating out of five', () {
@@ -174,6 +174,14 @@ void main() {
       expect(formatLabel('TV_SHORT'), 'TV Short');
       expect(formatLabel('LIGHT_NOVEL'), 'Light Novel');
       expect(formatLabel(null), isNull);
+    });
+
+    test('names a show what it is, not what TMDB files it under', () {
+      // "Scripted" is TMDB's way of saying "not a reality show". It is not a media type.
+      expect(formatLabel('Scripted'), 'TV Show');
+      // Its other kinds do say something, and are left alone.
+      expect(formatLabel('Miniseries'), 'Miniseries');
+      expect(formatLabel('Documentary'), 'Documentary');
     });
 
     test('groups thousands and writes a short date', () {

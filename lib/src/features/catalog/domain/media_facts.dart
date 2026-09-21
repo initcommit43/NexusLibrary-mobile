@@ -125,20 +125,42 @@ List<InfoFact> infoFacts(MediaDetail media) {
 List<HeadlineStat> headlineStats(MediaDetail media, MediaDetailView view, {DateTime? now}) {
   final meta = media.metadata;
   final detail = detailOf(media);
-  final next = _nextEpisode(detail['nextAiringEpisode']) ?? _nextEpisode(meta['nextEpisode']);
-  final countdown = next == null ? null : airingCountdown(next.airingAt, now: now);
+  final next = _nextEpisode(detail['nextAiringEpisode'], precise: true) ??
+      _nextEpisode(meta['nextEpisode'], precise: true) ??
+      _nextEpisode(meta['nextSeasonEpisode'], precise: false);
+  // Past its time is past its time whether the source knew the hour or only the day.
+  final gone = next != null && next.airingAt.isBefore(now ?? DateTime.now());
 
   String? percent(Object? value) => value is num ? '${value.round()}%' : null;
   String? count(Object? value) => value is num ? groupThousands(value) : null;
 
+  final average = percent(meta['externalRating']);
+  // The count belongs to the last score a source reports, which is the one about its own
+  // audience: IGDB lists critics and then players, and everyone else lists only their readers.
+  final ratings = view.scores.isEmpty ? null : view.scores.last.count;
+
   return <HeadlineStat>[
-    if (next != null && countdown != null)
-      HeadlineStat('Airing', 'Ep ${next.episode} in $countdown'),
-    if (percent(meta['externalRating']) case final value?) HeadlineStat('Average score', value),
+    if (next != null && !gone)
+      HeadlineStat(
+        'Airing',
+        airingCaption(
+          next.episode,
+          next.airingAt,
+          season: next.season,
+          precise: next.precise,
+          now: now,
+        ),
+      ),
+    if (average != null) HeadlineStat('Average score', average),
     if (percent(detail['meanScore']) case final value?) HeadlineStat('Mean score', value),
     if (count(detail['popularity']) case final value?) HeadlineStat('Popularity', value),
     if (count(detail['favourites']) case final value?) HeadlineStat('Favourites', value),
-    for (final score in view.scores) HeadlineStat(score.label, score.value),
+    // A source that reports a single score of its own is reporting the figure the average was
+    // made from — TMDB and Open Library both do — and printing it twice under two labels says
+    // nothing the once did not.
+    for (final score in view.scores)
+      if (score.value != average) HeadlineStat(score.label, score.value),
+    if (ratings != null) HeadlineStat('Ratings', groupThousands(ratings)),
   ];
 }
 
@@ -218,7 +240,13 @@ const List<String> _relationOrder = <String>[
 /// actually join — the book it came from, the series made of it. The web keeps the rest behind
 /// a "show all"; nothing on the phone draws one yet.
 List<RelatedTitle> relatedForPage(List<RelatedTitle> relations, MediaType mediaType) {
-  final ownSide = mediaType == MediaType.anime ? 'ANIME' : 'MANGA';
+  // Only AniList tags a relation with the side it sits on, and only anime and manga have two
+  // sides to sit between. Every other source leaves it null, so nothing there is filtered.
+  final ownSide = switch (mediaType) {
+    MediaType.anime => 'ANIME',
+    MediaType.manga => 'MANGA',
+    _ => null,
+  };
   const crossing = <String>{'source', 'adaptation'};
 
   int rankOf(RelatedTitle related) {
@@ -229,6 +257,7 @@ List<RelatedTitle> relatedForPage(List<RelatedTitle> relations, MediaType mediaT
   final kept = relations
       .where(
         (related) =>
+            ownSide == null ||
             related.type == null ||
             related.type == ownSide ||
             crossing.contains(related.relation.toLowerCase()),
@@ -286,10 +315,19 @@ String? _season(Map<String, dynamic> detail) {
 /// TMDB reports money in whole US dollars whatever the film's own currency was.
 String? _money(Object? value) => value is num && value > 0 ? '\$${groupThousands(value)}' : null;
 
-({int episode, DateTime airingAt})? _nextEpisode(Object? raw) {
+({int? season, int episode, DateTime airingAt, bool precise})? _nextEpisode(
+  Object? raw, {
+  required bool precise,
+}) {
   final next = readRecord(raw);
   final episode = next['episode'];
   final airingAt = next['airingAt'];
   if (episode is! int || airingAt is! int) return null;
-  return (episode: episode, airingAt: DateTime.fromMillisecondsSinceEpoch(airingAt * 1000));
+  final season = next['season'];
+  return (
+    season: season is int ? season : null,
+    episode: episode,
+    airingAt: DateTime.fromMillisecondsSinceEpoch(airingAt * 1000),
+    precise: precise,
+  );
 }

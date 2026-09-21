@@ -61,6 +61,10 @@ String? formatLabel(Object? raw) {
 }
 
 const Map<String, String> _formatWords = <String, String>{
+  // TMDB files every ordinary series under "Scripted", which is how it tells one apart from a
+  // reality show or a documentary rather than a thing to print under a title. The rest of its
+  // kinds — Miniseries, Documentary, Reality — say something, and pass through as they are.
+  'Scripted': 'TV Show',
   'TV': 'TV',
   'TV_SHORT': 'TV Short',
   'MOVIE': 'Movie',

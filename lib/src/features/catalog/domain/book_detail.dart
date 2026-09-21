@@ -32,7 +32,7 @@ MediaDetailView readBookDetail(Map<String, dynamic> detail) {
         DetailScore(
           label: 'Readers',
           value: '${(average * 20).round()}%',
-          hint: count is num ? '${groupThousands(count)} ratings' : null,
+          count: count is num ? count.round() : null,
         ),
     ],
     // Written in the shape AniList writes its own, so these read back unchanged.

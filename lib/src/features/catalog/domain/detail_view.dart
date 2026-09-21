@@ -125,11 +125,15 @@ class RelatedTitle {
 }
 
 class DetailScore {
-  const DetailScore({required this.label, required this.value, this.hint});
+  const DetailScore({required this.label, required this.value, this.count});
 
   final String label;
   final String value;
-  final String? hint;
+
+  /// How many ratings the figure rests on, where the source says. Ninety-four percent from
+  /// sixty people and ninety-four percent from twelve thousand are not the same claim, and the
+  /// percentage alone cannot tell them apart.
+  final int? count;
 }
 
 /// A trailer is shown as its still. Only YouTube is read, as on the web.

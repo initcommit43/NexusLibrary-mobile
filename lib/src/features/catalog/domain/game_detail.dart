@@ -56,7 +56,7 @@ DetailScore? _score(String label, Object? rating, Object? count) {
   return DetailScore(
     label: label,
     value: '${rating.round()}%',
-    hint: count is num ? '${groupThousands(count)} ratings' : null,
+    count: count is num ? count.round() : null,
   );
 }
 
