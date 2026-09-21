@@ -101,8 +101,13 @@ class StatusDistribution extends StatelessWidget {
   final List<Distribution> statuses;
 
   /// As drawn. The design system has no chart palette, so these are the design's own values.
+  static const Color _inProgress = Color(0xFF3D8BFD);
+
   static const Map<String, Color> colours = <String, Color>{
-    'CURRENT': Color(0xFF3D8BFD),
+    'CURRENT': _inProgress,
+    // The same shelf in another source's words: AniList calls it current, Open Library calls
+    // it in progress, and a reader looking at the chart is owed the same colour either way.
+    'IN_PROGRESS': _inProgress,
     'PLANNING': Color(0xFF5BC65B),
     'COMPLETED': Color(0xFFB34FE6),
     'DROPPED': Color(0xFFE5534B),

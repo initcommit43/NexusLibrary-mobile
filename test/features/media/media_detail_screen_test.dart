@@ -13,6 +13,7 @@ import 'package:nexus_library/src/features/library/domain/track_request.dart';
 import 'package:nexus_library/src/features/library/domain/tracked_item.dart';
 import 'package:nexus_library/src/features/media/presentation/media_detail_screen.dart';
 import 'package:nexus_library/src/features/media/presentation/widgets/detail_head.dart';
+import 'package:nexus_library/src/features/media/presentation/widgets/stats_tab.dart';
 import 'package:nexus_library/src/routing/app_routes.dart';
 
 import '../catalog/catalog_fakes.dart';
@@ -267,6 +268,16 @@ void main() {
     await tester.drag(legend, const Offset(-200, 0));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Current')).dx, lessThan(before));
+  });
+
+  test('colours the in-progress band whichever word its source uses for it', () {
+    // AniList says CURRENT and Open Library says IN_PROGRESS. A book drew that band in the
+    // muted fallback colour because only the first was mapped.
+    expect(
+      StatusDistribution.colours['IN_PROGRESS'],
+      StatusDistribution.colours['CURRENT'],
+    );
+    expect(StatusDistribution.colours['IN_PROGRESS'], isNotNull);
   });
 
   testWidgets('the stats strip scrolls sideways rather than wrapping', (tester) async {
