@@ -8,7 +8,9 @@ import '../../../core/network/api_failure.dart';
 import '../../../core/theme/nexus_colors.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
+import '../../../core/domain/media_type.dart';
 import '../../catalog/application/catalog_providers.dart';
+import '../../catalog/domain/achievement.dart';
 import '../../catalog/domain/detail_view.dart';
 import '../../catalog/domain/media_detail.dart';
 import '../../catalog/domain/media_facts.dart';
@@ -18,6 +20,7 @@ import '../../library/application/library_controller.dart';
 import '../../library/domain/entry_update.dart';
 import '../../library/domain/tracked_item.dart';
 import '../../library/presentation/widgets/edit_entry_sheet.dart';
+import 'widgets/achievements_tab.dart';
 import 'widgets/detail_head.dart';
 import 'widgets/info_tab.dart';
 import 'widgets/people_tab.dart';
@@ -41,6 +44,18 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
   static const double _footRoom = 120;
 
   DetailTab _tab = DetailTab.info;
+
+  /// A game's achievements: the list already on the shared item where anyone has synced it,
+  /// and a fetch of its own where nobody has. Nothing else has any, so nothing else asks.
+  List<Achievement> _achievementsFor(MediaDetail media) {
+    if (media.mediaType != MediaType.game) return const <Achievement>[];
+
+    final stored = achievementCatalogue(media);
+    if (stored.isNotEmpty) return stored;
+
+    return ref.watch(mediaAchievementsProvider(media.source, media.externalId)).value ??
+        const <Achievement>[];
+  }
 
   /// The same sheet a cover's status menu opens: on an entry where there is one, and on the
   /// bare title where there is not, since saving that is what puts it in the library.
@@ -137,6 +152,24 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
     final view = readDetail(media.source, detailOf(media));
     final stats = headlineStats(media, view);
     final synopsis = synopsisOf(media);
+    final relations = relatedForPage(view.relations, media.mediaType);
+    final rankings = rankingsOf(media);
+    final achievements = _achievementsFor(media);
+    final tabs = detailTabsFor(
+      hasPeople:
+          view.characters.isNotEmpty ||
+          view.cast.isNotEmpty ||
+          view.staff.isNotEmpty ||
+          view.authors.isNotEmpty,
+      hasRelated: relations.isNotEmpty || view.recommendations.isNotEmpty,
+      hasStats:
+          rankings.isNotEmpty ||
+          view.statusDistribution.isNotEmpty ||
+          view.scoreDistribution.isNotEmpty,
+      hasAchievements: achievements.isNotEmpty,
+    );
+    // Following a relation can land on a title carrying fewer tabs than the last one did.
+    final tab = tabs.contains(_tab) ? _tab : DetailTab.info;
 
     return RefreshIndicator(
       edgeOffset: top + glassHeaderHeight,
@@ -162,22 +195,27 @@ class _MediaDetailScreenState extends ConsumerState<MediaDetailScreen> {
             else
               const SizedBox(height: NexusSpacing.lg),
             SectionSwitch(
-              selected: _tab,
-              onSelected: (tab) => setState(() => _tab = tab),
+              tabs: tabs,
+              selected: tab,
+              onSelected: (picked) => setState(() => _tab = picked),
               onEdit: () => _openEditSheet(media, entry),
             ),
-            switch (_tab) {
+            switch (tab) {
               DetailTab.info => InfoTab(source: media.source, facts: infoFacts(media), view: view),
               DetailTab.people => PeopleTab(mediaType: media.mediaType, view: view),
               DetailTab.related => RelatedTab(
                 source: media.source,
-                relations: relatedForPage(view.relations, media.mediaType),
+                relations: relations,
                 recommendations: view.recommendations,
               ),
               DetailTab.stats => StatsTab(
-                rankings: rankingsOf(media),
+                rankings: rankings,
                 statuses: view.statusDistribution,
                 scores: view.scoreDistribution,
+              ),
+              DetailTab.achievements => AchievementsTab(
+                catalogue: achievements,
+                progress: achievementProgress(entry),
               ),
             },
           ],

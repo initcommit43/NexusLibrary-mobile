@@ -1,6 +1,7 @@
 import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/network/api_failure.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/filter_field.dart';
 import 'package:nexus_library/src/features/catalog/domain/discover_filters.dart';
@@ -13,6 +14,9 @@ import 'package:nexus_library/src/features/catalog/domain/studio_works.dart';
 /// A catalogue holding the titles and studio pages a test gives it, and recording what was
 /// asked of it.
 class FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   FakeCatalogApi({
     this.titles = const <String, MediaDetail>{},
     this.studioPages = const <int, StudioWorks>{},

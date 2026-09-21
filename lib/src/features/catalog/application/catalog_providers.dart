@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/domain/media_type.dart';
 import '../../../core/domain/source.dart';
 import '../data/catalog_api.dart';
+import '../domain/achievement.dart';
 import '../domain/browse_page.dart';
 import '../domain/browse_shelf.dart';
 import '../domain/discover_filters.dart';
@@ -29,6 +30,19 @@ Future<List<SearchResult>> mediaSearch(Ref ref, MediaType mediaType, String quer
 @riverpod
 Future<MediaDetail> mediaDetail(Ref ref, Source source, String externalId) =>
     ref.watch(catalogApiProvider).media(source: source, externalId: externalId);
+
+/// A game's achievements, fetched only where the shared item is not already carrying them.
+///
+/// Autodisposing, and quiet when it fails: no achievements is the ordinary answer for plenty
+/// of games, and an error about one is worse than the silence.
+@riverpod
+Future<List<Achievement>> mediaAchievements(Ref ref, Source source, String externalId) async {
+  try {
+    return await ref.watch(catalogApiProvider).achievements(source: source, externalId: externalId);
+  } on Object {
+    return const <Achievement>[];
+  }
+}
 
 /// The rows a media type offers. Kept alive: it is the same answer for everybody and changes
 /// only when an adapter does, so paying for it once per launch is enough.

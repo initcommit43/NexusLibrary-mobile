@@ -5,6 +5,7 @@ import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
 import 'package:nexus_library/src/core/ui/poster_card.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_shelf.dart';
@@ -27,6 +28,9 @@ SearchResult _hit(String title) => SearchResult(
 
 /// Publishes what the AniList adapter publishes: a text box, one multi and two selects.
 class _FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   final List<DiscoverFilters> discovered = <DiscoverFilters>[];
 
   @override

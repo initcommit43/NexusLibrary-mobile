@@ -187,6 +187,111 @@ final class MediaDetailFamily extends $Family
   String toString() => r'mediaDetailProvider';
 }
 
+/// A game's achievements, fetched only where the shared item is not already carrying them.
+///
+/// Autodisposing, and quiet when it fails: no achievements is the ordinary answer for plenty
+/// of games, and an error about one is worse than the silence.
+
+@ProviderFor(mediaAchievements)
+final mediaAchievementsProvider = MediaAchievementsFamily._();
+
+/// A game's achievements, fetched only where the shared item is not already carrying them.
+///
+/// Autodisposing, and quiet when it fails: no achievements is the ordinary answer for plenty
+/// of games, and an error about one is worse than the silence.
+
+final class MediaAchievementsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Achievement>>,
+          List<Achievement>,
+          FutureOr<List<Achievement>>
+        >
+    with
+        $FutureModifier<List<Achievement>>,
+        $FutureProvider<List<Achievement>> {
+  /// A game's achievements, fetched only where the shared item is not already carrying them.
+  ///
+  /// Autodisposing, and quiet when it fails: no achievements is the ordinary answer for plenty
+  /// of games, and an error about one is worse than the silence.
+  MediaAchievementsProvider._({
+    required MediaAchievementsFamily super.from,
+    required (Source, String) super.argument,
+  }) : super(
+         retry: null,
+         name: r'mediaAchievementsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$mediaAchievementsHash();
+
+  @override
+  String toString() {
+    return r'mediaAchievementsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Achievement>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Achievement>> create(Ref ref) {
+    final argument = this.argument as (Source, String);
+    return mediaAchievements(ref, argument.$1, argument.$2);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MediaAchievementsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$mediaAchievementsHash() => r'ac01e7a1f506e9181cebb2b347455f46418895c0';
+
+/// A game's achievements, fetched only where the shared item is not already carrying them.
+///
+/// Autodisposing, and quiet when it fails: no achievements is the ordinary answer for plenty
+/// of games, and an error about one is worse than the silence.
+
+final class MediaAchievementsFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<Achievement>>,
+          (Source, String)
+        > {
+  MediaAchievementsFamily._()
+    : super(
+        retry: null,
+        name: r'mediaAchievementsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// A game's achievements, fetched only where the shared item is not already carrying them.
+  ///
+  /// Autodisposing, and quiet when it fails: no achievements is the ordinary answer for plenty
+  /// of games, and an error about one is worse than the silence.
+
+  MediaAchievementsProvider call(Source source, String externalId) =>
+      MediaAchievementsProvider._(argument: (source, externalId), from: this);
+
+  @override
+  String toString() => r'mediaAchievementsProvider';
+}
+
 /// The rows a media type offers. Kept alive: it is the same answer for everybody and changes
 /// only when an adapter does, so paying for it once per launch is enough.
 

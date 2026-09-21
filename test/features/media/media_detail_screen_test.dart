@@ -192,6 +192,18 @@ void main() {
     expect(find.text('Score distribution'), findsOneWidget);
   });
 
+  testWidgets('drops a tab the title has nothing behind', (tester) async {
+    // A book: no relations, no recommendations, no rankings and no distributions. Only the
+    // authors carry it, so Info and People are all that is left.
+    await pump(tester, media: reZero(detail: const <String, dynamic>{}));
+
+    expect(find.byKey(const ValueKey<DetailTab>(DetailTab.info)), findsOneWidget);
+    expect(find.byKey(const ValueKey<DetailTab>(DetailTab.related)), findsNothing);
+    expect(find.byKey(const ValueKey<DetailTab>(DetailTab.stats)), findsNothing);
+    // The way into the sheet is not a tab and stays wherever the tabs end.
+    expect(find.byKey(const Key('edit-segment')), findsOneWidget);
+  });
+
   testWidgets('a related title opens its own page', (tester) async {
     await pump(tester, media: reZero());
     await tester.tap(find.byKey(const ValueKey<DetailTab>(DetailTab.related)));

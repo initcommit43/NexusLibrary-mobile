@@ -3,6 +3,7 @@ import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/features/catalog/domain/detail_view.dart';
 import 'package:nexus_library/src/features/catalog/domain/media_facts.dart';
+import 'package:nexus_library/src/features/media/presentation/widgets/detail_head.dart';
 
 import 'detail_fixtures.dart';
 
@@ -64,6 +65,34 @@ void main() {
     });
   });
 
+  group('detailTabsFor', () {
+    test('always offers Info, and the rest only where there is something behind them', () {
+      expect(detailTabsFor(hasPeople: false, hasRelated: false, hasStats: false), <DetailTab>[
+        DetailTab.info,
+      ]);
+
+      expect(detailTabsFor(hasPeople: true, hasRelated: false, hasStats: true), <DetailTab>[
+        DetailTab.info,
+        DetailTab.people,
+        DetailTab.stats,
+      ]);
+    });
+
+    test('keeps them in their drawn order', () {
+      expect(
+        detailTabsFor(hasPeople: true, hasRelated: true, hasStats: true, hasAchievements: true),
+        DetailTab.values,
+      );
+    });
+
+    test('offers achievements only to a game, which is the only thing that has any', () {
+      expect(
+        detailTabsFor(hasPeople: true, hasRelated: true, hasStats: false, hasAchievements: true),
+        <DetailTab>[DetailTab.info, DetailTab.people, DetailTab.related, DetailTab.achievements],
+      );
+    });
+  });
+
   group('headlineStats', () {
     test('leads with the airing countdown, then the scores and counts', () {
       final now = DateTime.utc(2026, 9, 16, 12);
@@ -79,6 +108,22 @@ void main() {
         'Popularity: 140,045',
         'Favourites: 7,399',
       ]);
+    });
+
+    test("counts down a show's next episode, which is numbered inside its season", () {
+      final now = DateTime.utc(2026, 9, 16, 12);
+      final airingAt = now.add(const Duration(days: 2)).millisecondsSinceEpoch ~/ 1000;
+      final media = reZero(
+        detail: const <String, dynamic>{},
+        extraMetadata: <String, dynamic>{
+          'nextSeasonEpisode': <String, dynamic>{'season': 2, 'episode': 8, 'airingAt': airingAt},
+        },
+      );
+
+      final stats = headlineStats(media, MediaDetailView.empty, now: now);
+
+      expect(stats.first.label, 'Airing');
+      expect(stats.first.value, 'S2 E8 in 2 days');
     });
 
     test('drops the countdown once the episode is out', () {

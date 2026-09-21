@@ -255,17 +255,41 @@ class _DetailSynopsisState extends State<DetailSynopsis> {
 }
 
 /// What the page is showing below the switch.
-enum DetailTab { info, people, related, stats }
+enum DetailTab { info, people, related, stats, achievements }
+
+/// The tabs a title actually has something behind.
+///
+/// A tab that opens onto nothing is worse than a missing one: it invites a tap and answers
+/// with a blank page. Info is always there, because every title has a synopsis and a fact or
+/// two; the other three come and go with the source. A book has no relations and no
+/// recommendations, and a film has neither rankings nor a distribution, so each of them would
+/// otherwise carry a dead tab.
+List<DetailTab> detailTabsFor({
+  required bool hasPeople,
+  required bool hasRelated,
+  required bool hasStats,
+  bool hasAchievements = false,
+}) => <DetailTab>[
+  DetailTab.info,
+  if (hasPeople) DetailTab.people,
+  if (hasRelated) DetailTab.related,
+  if (hasStats) DetailTab.stats,
+  if (hasAchievements) DetailTab.achievements,
+];
 
 /// Four tabs and, last, the way into the edit sheet — which opens over the page rather than
 /// becoming a fifth tab, so it never takes the selection.
 class SectionSwitch extends StatelessWidget {
   const SectionSwitch({
+    required this.tabs,
     required this.selected,
     required this.onSelected,
     required this.onEdit,
     super.key,
   });
+
+  /// The tabs this title has, from [detailTabsFor]. Never empty: Info is always among them.
+  final List<DetailTab> tabs;
 
   final DetailTab selected;
   final ValueChanged<DetailTab> onSelected;
@@ -276,6 +300,8 @@ class SectionSwitch extends StatelessWidget {
     DetailTab.people: CupertinoIcons.person,
     DetailTab.related: CupertinoIcons.shuffle,
     DetailTab.stats: CupertinoIcons.percent,
+    // SF Pro carries no trophy or medal, so a star stands in for one.
+    DetailTab.achievements: CupertinoIcons.star,
   };
 
   @override
@@ -329,7 +355,7 @@ class SectionSwitch extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            for (final tab in DetailTab.values)
+            for (final tab in tabs)
               segment(
                 key: ValueKey<DetailTab>(tab),
                 icon: _icons[tab]!,

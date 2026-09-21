@@ -7,6 +7,7 @@ import 'package:nexus_library/src/core/theme/nexus_theme.dart';
 import 'package:nexus_library/src/core/ui/poster_card.dart';
 import 'package:nexus_library/src/features/browse/presentation/browse_screen.dart';
 import 'package:nexus_library/src/features/browse/presentation/widgets/ranked_shelf.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/studio_works.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
@@ -29,6 +30,9 @@ SearchResult _hit(String title, MediaType mediaType) => SearchResult(
 /// Answers the way the AniList adapter does: a carousel, the top 100, and a home-only row
 /// that browse must leave out.
 class _FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   final List<String> shelvesAsked = <String>[];
   final List<DiscoverFilters> discovered = <DiscoverFilters>[];
 

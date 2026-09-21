@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_library/src/core/domain/media_type.dart';
 import 'package:nexus_library/src/core/domain/source.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/application/catalog_providers.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
@@ -13,6 +14,9 @@ import 'package:nexus_library/src/features/catalog/domain/search_result.dart';
 import 'package:nexus_library/src/features/catalog/domain/studio_works.dart';
 
 class _FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   final List<String> searched = <String>[];
   final List<String> discovered = <String>[];
   int filterReads = 0;

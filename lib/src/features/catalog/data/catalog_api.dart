@@ -5,6 +5,7 @@ import '../../../core/domain/media_type.dart';
 import '../../../core/domain/source.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json_endpoints.dart';
+import '../domain/achievement.dart';
 import '../domain/browse_page.dart';
 import '../domain/browse_shelf.dart';
 import '../domain/discover_filters.dart';
@@ -15,11 +16,8 @@ import '../domain/studio_works.dart';
 
 part 'catalog_api.g.dart';
 
-/// The `/catalog` endpoints this app uses: searching, one title, a studio's works, the browse
-/// shelves, and the filters and discover grid behind them.
-///
-/// Achievements are deliberately absent — they are not in the v1 scope, and an endpoint nothing
-/// calls is a contract nobody is holding to.
+/// The `/catalog` endpoints this app uses: searching, one title, a studio's works, its
+/// achievements, the browse shelves, and the filters and discover grid behind them.
 class CatalogApi {
   CatalogApi(this._dio);
 
@@ -43,6 +41,21 @@ class CatalogApi {
       '/catalog/media/${source.wire}/${Uri.encodeComponent(externalId)}',
     ),
     (body) => oneJson(body, MediaDetail.fromJson),
+  );
+
+  /// A game's achievements, tracked or not.
+  ///
+  /// Asked for on its own rather than with the page: the request behind it goes out to Steam,
+  /// and the rest of the title should not wait on it. A game nobody here has imported has
+  /// none, which is an empty list rather than an error.
+  Future<List<Achievement>> achievements({
+    required Source source,
+    required String externalId,
+  }) => sendJson(
+    () => _dio.get<dynamic>(
+      '/catalog/media/${source.wire}/${Uri.encodeComponent(externalId)}/achievements',
+    ),
+    (body) => achievementsFrom(body),
   );
 
   /// Which rows this media type has, so a screen renders what exists rather than a list held

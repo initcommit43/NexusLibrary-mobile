@@ -6,6 +6,7 @@ import 'package:nexus_library/src/core/domain/source.dart';
 import 'package:nexus_library/src/core/theme/nexus_theme.dart';
 import 'package:nexus_library/src/core/ui/poster_card.dart';
 import 'package:nexus_library/src/features/browse/presentation/shelf_screen.dart';
+import 'package:nexus_library/src/features/catalog/domain/achievement.dart';
 import 'package:nexus_library/src/features/catalog/data/catalog_api.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_page.dart';
 import 'package:nexus_library/src/features/catalog/domain/browse_shelf.dart';
@@ -26,6 +27,9 @@ SearchResult _hit(String title) => SearchResult(
 
 /// Two pages of one shelf, recording which were asked for.
 class _FakeCatalogApi implements CatalogApi {
+  @override
+  Future<List<Achievement>> achievements({required Source source, required String externalId}) async =>
+      const <Achievement>[];
   /// The shelf runs to two pages, so there is a Load more to press and an end to reach.
   static const int pages = 2;
 
