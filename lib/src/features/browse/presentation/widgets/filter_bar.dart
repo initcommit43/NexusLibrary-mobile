@@ -40,15 +40,12 @@ class FilterBar extends StatelessWidget {
       children: <Widget>[
         for (var i = 0; i < rows.length; i++) ...<Widget>[
           if (i > 0) const SizedBox(height: NexusSpacing.sm),
+          // A row of one fills the width, a row of two shares it. Nothing is left half-empty.
           Row(
             children: <Widget>[
-              Expanded(child: _control(rows[i].first)),
-              if (rows[i].first.kind == FilterKind.select) ...<Widget>[
-                const SizedBox(width: NexusSpacing.sm),
-                // An unpaired select keeps its half, with empty room beside it.
-                Expanded(
-                  child: rows[i].length > 1 ? _control(rows[i][1]) : const SizedBox.shrink(),
-                ),
+              for (var j = 0; j < rows[i].length; j++) ...<Widget>[
+                if (j > 0) const SizedBox(width: NexusSpacing.sm),
+                Expanded(child: _control(rows[i][j])),
               ],
             ],
           ),

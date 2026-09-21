@@ -37,7 +37,7 @@ void main() {
       ]);
     });
 
-    test('leaves a select without a partner on its own half-row', () {
+    test('gives an odd select a full row, up with the other full rows', () {
       final rows = filterRows(<FilterField>[
         _field('genres', FilterKind.multi),
         _field('year', FilterKind.select),
@@ -45,17 +45,70 @@ void main() {
         _field('status', FilterKind.select),
       ]);
 
-      expect(rows.last.map((field) => field.id), <String>['status']);
+      expect(rows.map((row) => row.map((field) => field.id).toList()).toList(), <List<String>>[
+        <String>['genres'],
+        <String>['status'],
+        <String>['year', 'format'],
+      ]);
     });
 
-    test('does not pair two selects across a multi-select', () {
+    test('pairs two selects even with a multi-select declared between them', () {
       final rows = filterRows(<FilterField>[
         _field('status', FilterKind.select),
         _field('genres', FilterKind.multi),
         _field('year', FilterKind.select),
       ]);
 
-      expect(rows, hasLength(3));
+      expect(rows.map((row) => row.map((field) => field.id).toList()).toList(), <List<String>>[
+        <String>['genres'],
+        <String>['status', 'year'],
+      ]);
+    });
+
+    test('lays out the games bar with its two selects side by side', () {
+      final rows = filterRows(<FilterField>[
+        _field('q', FilterKind.text),
+        _field('status', FilterKind.select),
+        _field('genres', FilterKind.multi),
+        _field('platform', FilterKind.multi),
+        _field('year', FilterKind.select),
+      ]);
+
+      expect(rows.map((row) => row.map((field) => field.id).toList()).toList(), <List<String>>[
+        <String>['genres'],
+        <String>['platform'],
+        <String>['status', 'year'],
+      ]);
+    });
+
+    test('lays out the film bar with language full width above the pair', () {
+      final rows = filterRows(<FilterField>[
+        _field('q', FilterKind.text),
+        _field('genres', FilterKind.multi),
+        _field('year', FilterKind.select),
+        _field('rating', FilterKind.select),
+        _field('language', FilterKind.select),
+      ]);
+
+      expect(rows.map((row) => row.map((field) => field.id).toList()).toList(), <List<String>>[
+        <String>['genres'],
+        <String>['language'],
+        <String>['year', 'rating'],
+      ]);
+    });
+
+    test('lays out the books bar, which has no multi-select at all', () {
+      final rows = filterRows(<FilterField>[
+        _field('q', FilterKind.text),
+        _field('subject', FilterKind.select),
+        _field('year', FilterKind.select),
+        _field('language', FilterKind.select),
+      ]);
+
+      expect(rows.map((row) => row.map((field) => field.id).toList()).toList(), <List<String>>[
+        <String>['language'],
+        <String>['subject', 'year'],
+      ]);
     });
 
     test('draws nothing for a kind this build does not know', () {

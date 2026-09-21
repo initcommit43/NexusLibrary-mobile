@@ -10,32 +10,40 @@ const int rankedPlaces = 5;
 
 /// The controls a browse page draws, laid out in rows.
 ///
-/// A multi-select takes a row to itself, since its chosen values need the width. Single
-/// selects sit two to a row, and one left over keeps its half rather than stretching, so every
-/// select on the page is the same size. The free-text field is not here at all — browse asks
-/// it through the pull-down search — and a kind this build does not know is left out.
+/// Two shapes of row, and the full-width ones lead. A multi-select takes a row to itself,
+/// since its chosen values need the width; the single selects pair off two to a row; and an
+/// odd select takes a full row rather than sitting half-empty beside nothing.
+///
+/// Grouping every full-width row above the paired ones is what keeps the page from reading as
+/// a broken grid — a lone half-width control between two full-width ones looks like a mistake,
+/// and two lone halves in separate rows look like two mistakes.
+///
+/// The pairing runs across the whole list rather than only between neighbours: a source that
+/// declares a select, then a multi, then another select still gets its two selects side by
+/// side. The free-text field is not here at all — browse asks it through the pull-down search
+/// — and a kind this build does not know is left out.
 List<List<FilterField>> filterRows(List<FilterField> fields) {
-  final rows = <List<FilterField>>[];
-  List<FilterField>? pairing;
+  final wide = <List<FilterField>>[];
+  final selects = <FilterField>[];
 
   for (final field in fields) {
     switch (field.kind) {
       case FilterKind.multi:
-        rows.add(<FilterField>[field]);
-        pairing = null;
+        wide.add(<FilterField>[field]);
       case FilterKind.select:
-        if (pairing != null && pairing.length == 1) {
-          pairing.add(field);
-          pairing = null;
-        } else {
-          pairing = <FilterField>[field];
-          rows.add(pairing);
-        }
+        selects.add(field);
       case FilterKind.text || FilterKind.unknown:
         break;
     }
   }
-  return rows;
+
+  final pairs = <List<FilterField>>[];
+  for (var i = 0; i + 1 < selects.length; i += 2) {
+    pairs.add(<FilterField>[selects[i], selects[i + 1]]);
+  }
+  if (selects.length.isOdd) wide.add(<FilterField>[selects.last]);
+
+  return <List<FilterField>>[...wide, ...pairs];
 }
 
 /// The field the pull-down search types into, or null where the source offers none.
