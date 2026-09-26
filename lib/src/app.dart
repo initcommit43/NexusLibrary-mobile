@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/nexus_theme.dart';
@@ -27,9 +28,16 @@ class NexusLibraryApp extends ConsumerWidget {
       // Covers the whole app rather than sitting on a route: a build the deployment has
       // stopped answering to has nothing worth reaching behind it. Only a definite `false`
       // blocks — while the check is in flight, or if it failed, the app carries on.
-      builder: (context, child) => ref.watch(buildIsSupportedProvider).value == false
-          ? const UpdateRequiredScreen()
-          : child!,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        // Keyed to the app's theme, not the OS's: a reader who picks dark on a light phone
+        // would otherwise get dark status bar glyphs on a dark page.
+        value: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: ref.watch(buildIsSupportedProvider).value == false
+            ? const UpdateRequiredScreen()
+            : child!,
+      ),
     );
   }
 }

@@ -83,8 +83,9 @@ class _DatePill extends StatelessWidget {
   const _DatePill({required this.date});
 
   /// Apple's `tertiarySystemFill`, which is what iOS fills this pill with. The design system
-  /// has no token for it.
-  static const Color _fill = Color.fromRGBO(118, 118, 128, 0.12);
+  /// has no token for it, so both appearances are Apple's own values rather than a derivation.
+  static const Color _lightFill = Color.fromRGBO(118, 118, 128, 0.12);
+  static const Color _darkFill = Color.fromRGBO(118, 118, 128, 0.24);
 
   static const double _height = 34;
 
@@ -99,7 +100,7 @@ class _DatePill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.sm),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _fill,
+        color: Theme.of(context).brightness == Brightness.dark ? _darkFill : _lightFill,
         borderRadius: BorderRadius.circular(NexusRadius.full),
       ),
       child: Text(
