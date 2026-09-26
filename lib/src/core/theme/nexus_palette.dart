@@ -49,7 +49,9 @@ abstract final class NexusPalette {
   static const Color surfaceFilter = Color.fromRGBO(245, 247, 250, 0.3);
 
   // Dark surfaces.
-  static const Color canvasDark = Color(0xFF0B0C0E);
+  /// The one deliberate departure from `tokens/colors.css`, which has `#0B0C0E`: a navy ground
+  /// reads warmer on a phone than the system's near black.
+  static const Color canvasDark = Color(0xFF0B1220);
   static const Color surfaceDarkElevated = Color(0xFF121314);
   static const Color surfaceDarkCard = Color(0xFF181818);
 
