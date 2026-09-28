@@ -1,5 +1,10 @@
 import 'package:flutter/cupertino.dart'
-    show CupertinoAlertDialog, CupertinoDialogAction, CupertinoIcons, showCupertinoDialog;
+    show
+        CupertinoAlertDialog,
+        CupertinoColors,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        showCupertinoDialog;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,16 +80,20 @@ Future<void> showEditSheetForTitle(
 // Values the artboard draws that the design system has no token for.
 const Color _scrim = Color.fromRGBO(0, 0, 0, 0.4);
 const double _sheetRadius = 26;
-const Color _fieldFill = Color(0xFFFFFFFF);
-const Color _fieldBorder = Color(0xFFE4E4E8);
-const Color _closeFill = Color(0xFFFFFFFF);
+const Color _lightFieldFill = Color(0xFFFFFFFF);
+const Color _lightFieldBorder = Color(0xFFE4E4E8);
 const List<BoxShadow> _buttonShadow = <BoxShadow>[
   BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.08), offset: Offset(0, 2), blurRadius: 8),
 ];
 
-/// Apple's `tertiarySystemFill`, which iOS fills a stepper with.
-const Color _stepperFill = Color.fromRGBO(118, 118, 128, 0.12);
-const Color _stepperDivider = Color.fromRGBO(0, 0, 0, 0.15);
+const Color _lightStepperDivider = Color.fromRGBO(0, 0, 0, 0.15);
+
+// Light draws fields and the close button in iOS's own white and grey, which no token carries;
+// dark has no such values, so those parts fall back to the card surface and hairline.
+bool _isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+Color _fieldFill(BuildContext context) =>
+    _isDark(context) ? NexusColors.of(context).cardSurface : _lightFieldFill;
 
 /// The status menu's order, which is the web's: what the reader is doing now first, what they
 /// gave up on last.
@@ -272,7 +281,7 @@ class _EditEntrySheetState extends ConsumerState<EditEntrySheet> {
                       _RoundButton(
                         icon: CupertinoIcons.xmark,
                         label: 'Close',
-                        fill: _closeFill,
+                        fill: _fieldFill(context),
                         iconColour: NexusColors.of(context).headingText,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
@@ -534,8 +543,8 @@ class _NumberRow extends StatelessWidget {
               padding: const EdgeInsets.only(left: NexusSpacing.sm),
               alignment: Alignment.centerLeft,
               decoration: BoxDecoration(
-                color: _fieldFill,
-                border: Border.all(color: _fieldBorder),
+                color: _fieldFill(context),
+                border: Border.all(color: _isDark(context) ? colours.hairline : _lightFieldBorder),
                 borderRadius: BorderRadius.circular(NexusRadius.md),
               ),
               child: TextField(
@@ -572,14 +581,19 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: _stepperFill,
+        // Apple's `tertiarySystemFill`, which iOS fills a stepper with.
+        color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
         borderRadius: BorderRadius.circular(NexusRadius.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           _StepperHalf(icon: CupertinoIcons.minus, label: 'Decrease', onTap: () => onStep(false)),
-          Container(width: 1, height: 18, color: _stepperDivider),
+          Container(
+            width: 1,
+            height: 18,
+            color: _isDark(context) ? NexusColors.of(context).hairline : _lightStepperDivider,
+          ),
           _StepperHalf(icon: CupertinoIcons.plus, label: 'Increase', onTap: () => onStep(true)),
         ],
       ),
