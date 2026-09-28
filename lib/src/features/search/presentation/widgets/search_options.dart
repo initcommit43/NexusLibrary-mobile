@@ -79,9 +79,9 @@ class SearchOptions extends StatelessWidget {
           ),
         if (filters.isNarrowed)
           _Row(label: 'Reset', tone: NexusPalette.warning, onPressed: onReset),
-        _Row(label: 'Hide filters', tone: colours.link, onPressed: () => onOpenChanged(false)),
+        _Row(label: 'Hide filters', tone: NexusPalette.primary, onPressed: () => onOpenChanged(false)),
       ] else
-        _Row(label: 'More filters', tone: colours.link, onPressed: () => onOpenChanged(true)),
+        _Row(label: 'More filters', tone: NexusPalette.primary, onPressed: () => onOpenChanged(true)),
     ];
 
     return DecoratedBox(
@@ -148,10 +148,10 @@ class _Row extends StatelessWidget {
                 ),
               ),
               if (chosen != null)
-                Text(chosen, style: NexusType.bodyMd.copyWith(color: colours.link)),
+                Text(chosen, style: NexusType.bodyMd.copyWith(color: NexusPalette.primary)),
               if (trailing == _Trailing.stepper) ...<Widget>[
                 const SizedBox(width: 6),
-                Icon(CupertinoIcons.chevron_up_chevron_down, size: 15, color: colours.link),
+                const Icon(CupertinoIcons.chevron_up_chevron_down, size: 15, color: NexusPalette.primary),
               ] else if (trailing == _Trailing.chevron) ...<Widget>[
                 const SizedBox(width: 6),
                 Icon(CupertinoIcons.chevron_forward, size: 15, color: colours.metaText),

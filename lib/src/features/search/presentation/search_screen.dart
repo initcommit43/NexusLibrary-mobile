@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/media_type.dart';
 import '../../../core/theme/nexus_colors.dart';
+import '../../../core/theme/nexus_palette.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/poster_card.dart';
@@ -372,7 +373,7 @@ class _TypeSheet extends StatelessWidget {
                 style: NexusType.bodyMd.copyWith(color: colours.headingText),
               ),
               trailing: type.mediaType == current
-                  ? Icon(CupertinoIcons.checkmark, size: 17, color: colours.link)
+                  ? const Icon(CupertinoIcons.checkmark, size: 17, color: NexusPalette.primary)
                   : null,
               onTap: () => Navigator.of(context).pop(type.mediaType),
             ),
