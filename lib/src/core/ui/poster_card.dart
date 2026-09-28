@@ -178,7 +178,7 @@ class PosterCover extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colours.cardSurface,
+                color: colours.pageSurface,
                 borderRadius: radius,
                 border: Border.all(color: colours.hairline),
               ),
@@ -229,7 +229,7 @@ class _StatusMenu extends StatelessWidget {
           width: 28,
           height: 28,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: colours.pageSurface, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: colours.cardSurface, shape: BoxShape.circle),
           child: Icon(CupertinoIcons.ellipsis, size: 16, color: colours.headingText),
         ),
       ),
