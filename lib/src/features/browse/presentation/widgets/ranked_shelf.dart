@@ -142,7 +142,8 @@ class _GenreChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.xs, vertical: 2),
       decoration: BoxDecoration(
-        color: colours.elevatedSurface,
+        // A hairline, not a surface: the pill sits on a card, and no dark surface reads on one.
+        color: colours.hairline,
         borderRadius: BorderRadius.circular(NexusRadius.full),
       ),
       child: Text(
