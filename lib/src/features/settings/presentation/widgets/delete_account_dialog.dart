@@ -102,7 +102,7 @@ class _DeleteAccountDialogState extends ConsumerState<DeleteAccountDialog> {
               textAlign: TextAlign.center,
               style: NexusType.bodySm.copyWith(color: colours.metaText),
             ),
-            const SizedBox(height: NexusSpacing.md),
+            const SizedBox(height: NexusSpacing.lg + NexusSpacing.xxs),
             _PasswordField(
               controller: _password,
               enabled: !_working,
