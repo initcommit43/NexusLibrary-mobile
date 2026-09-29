@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoSlidingSegmentedControl;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +8,7 @@ import '../../../core/theme/nexus_palette.dart';
 import '../../../core/theme/nexus_spacing.dart';
 import '../../../core/theme/nexus_type.dart';
 import '../../../core/ui/inset_card.dart';
+import '../../../core/ui/segmented_switch.dart';
 import '../../home/presentation/widgets/glass_button.dart';
 import '../../notifications/application/notifications_controller.dart';
 import '../application/activity_feed.dart';
@@ -84,26 +85,13 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                         ],
                       ),
                       const SizedBox(height: NexusSpacing.lg),
-                      SizedBox(
-                        width: double.infinity,
-                        child: CupertinoSlidingSegmentedControl<_Feed>(
-                          // The track and thumb are left to Cupertino's defaults, which are the
-                          // iOS segmented control the design draws in both modes.
-                          groupValue: _showing,
-                          onValueChanged: (value) {
-                            if (value != null) setState(() => _showing = value);
-                          },
-                          children: <_Feed, Widget>{
-                            _Feed.notifications: _Segment(
-                              label: 'Notifications',
-                              selected: _showing == _Feed.notifications,
-                            ),
-                            _Feed.activity: _Segment(
-                              label: 'Activity',
-                              selected: _showing == _Feed.activity,
-                            ),
-                          },
-                        ),
+                      SegmentedSwitch<_Feed>(
+                        segments: const <_Feed, String>{
+                          _Feed.notifications: 'Notifications',
+                          _Feed.activity: 'Activity',
+                        },
+                        selected: _showing,
+                        onChanged: (value) => setState(() => _showing = value),
                       ),
                     ],
                   ),
@@ -149,28 +137,6 @@ class _MarkAllRead extends ConsumerWidget {
           style: NexusType.buttonMd.copyWith(
             color: live ? colours.link : colours.disabledText,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({required this.label, required this.selected});
-
-  final String label;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = NexusColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: NexusSpacing.xxs),
-      child: Text(
-        label,
-        style: NexusType.captionMd.copyWith(
-          color: colours.headingText,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         ),
       ),
     );

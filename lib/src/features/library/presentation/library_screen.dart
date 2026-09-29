@@ -1,5 +1,4 @@
-import 'package:flutter/cupertino.dart'
-    show CupertinoIcons, CupertinoSlidingSegmentedControl;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,7 +12,7 @@ import '../../../core/ui/nexus_tab_bar.dart';
 import '../../../core/ui/poster_card.dart';
 import '../../../routing/detail_routes.dart';
 import '../../home/application/current_module.dart';
-import '../../home/domain/nexus_module.dart';
+import '../../browse/presentation/widgets/media_type_switch.dart';
 import '../../home/presentation/widgets/glass_button.dart';
 import '../application/library_controller.dart';
 import '../application/library_view_mode.dart';
@@ -152,7 +151,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           // Only a module holding more than one medium has a switch.
                           if (module.namesTypes) ...<Widget>[
                             const SizedBox(height: NexusSpacing.lg),
-                            _MediaTypeSwitch(
+                            MediaTypeSwitch(
                               module: module,
                               selected: mediaType,
                               onChanged: (value) =>
@@ -357,52 +356,6 @@ class _SearchField extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MediaTypeSwitch extends StatelessWidget {
-  const _MediaTypeSwitch({
-    required this.module,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final NexusModule module;
-  final MediaType selected;
-  final ValueChanged<MediaType> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = NexusColors.of(context);
-
-    return SizedBox(
-      width: double.infinity,
-      child: CupertinoSlidingSegmentedControl<MediaType>(
-        groupValue: selected,
-        backgroundColor: colours.elevatedSurface,
-        thumbColor: colours.cardSurface,
-        onValueChanged: (value) {
-          if (value != null) onChanged(value);
-        },
-        children: <MediaType, Widget>{
-          for (final type in module.types)
-            type.mediaType: Padding(
-              padding: const EdgeInsets.symmetric(vertical: NexusSpacing.xs),
-              child: Text(
-                type.label,
-                style: NexusType.captionMd.copyWith(
-                  color: type.mediaType == selected
-                      ? colours.headingText
-                      : colours.metaText,
-                  fontWeight: type.mediaType == selected
-                      ? FontWeight.w600
-                      : FontWeight.w400,
-                ),
-              ),
-            ),
-        },
       ),
     );
   }
