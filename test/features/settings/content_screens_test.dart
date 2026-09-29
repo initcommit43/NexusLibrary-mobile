@@ -133,6 +133,12 @@ void main() {
       expect(buttonEnabled(tester), isTrue);
     });
 
+    testWidgets('marks the button as the one that cannot be taken back', (tester) async {
+      await pump(tester, const ClearLibraryScreen());
+
+      expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).destructive, isTrue);
+    });
+
     testWidgets('will not run with nothing chosen', (tester) async {
       await pump(tester, const ClearLibraryScreen());
 

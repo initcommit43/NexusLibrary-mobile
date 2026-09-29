@@ -14,6 +14,7 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.busy = false,
+    this.destructive = false,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class PrimaryButton extends StatelessWidget {
   /// Holds the button's size while it waits, so the layout does not jump on submit.
   final bool busy;
 
+  /// For an action that cannot be taken back, which the design fills in the warning crimson.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
@@ -34,7 +38,11 @@ class PrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: _height,
       child: Material(
-        color: enabled ? NexusPalette.primary : colours.disabledText,
+        color: !enabled
+            ? colours.disabledText
+            : destructive
+            ? NexusPalette.warning
+            : NexusPalette.primary,
         borderRadius: BorderRadius.circular(NexusRadius.full),
         child: InkWell(
           onTap: enabled ? onPressed : null,

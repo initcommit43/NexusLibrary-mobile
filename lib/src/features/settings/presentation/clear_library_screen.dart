@@ -170,6 +170,7 @@ class _ClearLibraryScreenState extends ConsumerState<ClearLibraryScreen> {
               PrimaryButton(
                 label: 'Clear these shelves',
                 busy: _clearing,
+                destructive: true,
                 onPressed: _chosen.isEmpty ? null : _clear,
               ),
             ],
