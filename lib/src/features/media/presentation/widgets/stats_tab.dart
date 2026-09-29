@@ -184,6 +184,8 @@ class StatusDistribution extends StatelessWidget {
               child: SizedBox(
                 height: 8,
                 child: Row(
+                  // A bare ColoredBox takes the least height it is allowed, which is none.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     for (final status in statuses)
                       if (status.amount > 0 && total > 0)

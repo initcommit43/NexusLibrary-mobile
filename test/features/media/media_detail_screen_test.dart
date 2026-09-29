@@ -280,6 +280,21 @@ void main() {
     expect(StatusDistribution.colours['IN_PROGRESS'], isNotNull);
   });
 
+  testWidgets('the status bar draws each status at its full height', (tester) async {
+    await pump(tester, media: reZero());
+    await tester.tap(find.byKey(const ValueKey<DetailTab>(DetailTab.stats)));
+    await tester.pumpAndSettle();
+
+    final segments = find.descendant(
+      of: find.byType(ClipRRect),
+      matching: find.byType(ColoredBox),
+    );
+    expect(segments, findsWidgets);
+    for (final segment in segments.evaluate()) {
+      expect((segment.renderObject! as RenderBox).size.height, 8);
+    }
+  });
+
   testWidgets('the stats strip scrolls sideways rather than wrapping', (tester) async {
     await pump(tester, media: reZero());
 
