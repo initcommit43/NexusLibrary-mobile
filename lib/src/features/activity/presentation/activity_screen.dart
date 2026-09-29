@@ -87,9 +87,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: CupertinoSlidingSegmentedControl<_Feed>(
+                          // The track and thumb are left to Cupertino's defaults, which are the
+                          // iOS segmented control the design draws in both modes.
                           groupValue: _showing,
-                          backgroundColor: colours.elevatedSurface,
-                          thumbColor: colours.cardSurface,
                           onValueChanged: (value) {
                             if (value != null) setState(() => _showing = value);
                           },
@@ -169,8 +169,8 @@ class _Segment extends StatelessWidget {
       child: Text(
         label,
         style: NexusType.captionMd.copyWith(
-          color: selected ? colours.headingText : colours.metaText,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          color: colours.headingText,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         ),
       ),
     );
