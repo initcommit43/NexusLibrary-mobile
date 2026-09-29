@@ -165,7 +165,7 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: NexusSpacing.xs),
+      padding: const EdgeInsets.symmetric(vertical: NexusSpacing.xxs),
       child: Text(
         label,
         style: NexusType.captionMd.copyWith(
