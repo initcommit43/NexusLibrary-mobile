@@ -55,6 +55,7 @@ class _RankingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colours = NexusColors.of(context);
+    final rated = ranking.kind == RankingKind.rated;
 
     return Container(
       height: 48,
@@ -68,9 +69,9 @@ class _RankingRow extends StatelessWidget {
           SizedBox(
             width: _iconBox,
             child: Icon(
-              ranking.kind == RankingKind.rated ? CupertinoIcons.star : CupertinoIcons.heart,
+              rated ? CupertinoIcons.star : CupertinoIcons.heart,
               size: 20,
-              color: colours.headingText,
+              color: rated ? NexusPalette.premiumGoldMid : NexusPalette.warning,
             ),
           ),
           Expanded(
