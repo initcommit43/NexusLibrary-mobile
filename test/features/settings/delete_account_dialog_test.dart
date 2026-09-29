@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,8 +50,8 @@ void main() {
   }
 
   Future<void> typeAndDelete(WidgetTester tester, String password) async {
-    await tester.enterText(find.byType(CupertinoTextField), password);
-    await tester.tap(find.text('Delete'));
+    await tester.enterText(find.byType(TextField), password);
+    await tester.tap(find.text('Delete everything'));
     await tester.pumpAndSettle();
   }
 
@@ -61,19 +60,22 @@ void main() {
 
     expect(find.text('Delete your account?'), findsOneWidget);
     expect(
-      find.text('Everything you have tracked goes with it. This cannot be undone.'),
+      find.text(
+        'This deletes your account and everything you have tracked — every shelf, '
+        'rating and note. It cannot be undone.',
+      ),
       findsOneWidget,
     );
 
-    final field = tester.widget<CupertinoTextField>(find.byType(CupertinoTextField));
+    final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.obscureText, isTrue);
-    expect(field.placeholder, 'Password');
+    expect(field.decoration?.hintText, 'Password');
   });
 
   testWidgets('an empty password reaches nothing', (tester) async {
     await open(tester);
 
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Delete everything'));
     await tester.pumpAndSettle();
 
     expect(api.deletionAttempts, isEmpty);
@@ -117,7 +119,7 @@ void main() {
 
   testWidgets('a tap outside does not take the typed password with it', (tester) async {
     await open(tester);
-    await tester.enterText(find.byType(CupertinoTextField), 'correct-horse');
+    await tester.enterText(find.byType(TextField), 'correct-horse');
 
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
@@ -128,7 +130,7 @@ void main() {
 
   testWidgets('cancelling leaves the account alone', (tester) async {
     await open(tester);
-    await tester.enterText(find.byType(CupertinoTextField), 'correct-horse');
+    await tester.enterText(find.byType(TextField), 'correct-horse');
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
