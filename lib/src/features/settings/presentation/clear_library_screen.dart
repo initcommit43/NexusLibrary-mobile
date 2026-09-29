@@ -149,10 +149,10 @@ class _ClearLibraryScreenState extends ConsumerState<ClearLibraryScreen> {
                         }
                       }),
                       trailing: _chosen.contains(type.mediaType)
-                          ? Icon(
+                          ? const Icon(
                               CupertinoIcons.checkmark,
                               size: 17,
-                              color: colours.link,
+                              color: NexusPalette.primary,
                               semanticLabel: 'Chosen',
                             )
                           : const SizedBox(width: 17),
