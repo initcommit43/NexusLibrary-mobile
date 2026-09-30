@@ -129,6 +129,46 @@ void main() {
     );
   });
 
+  testWidgets('keeps a link that launched the app through the splash', (tester) async {
+    await launch(tester);
+
+    // Arrives while the stored token is still being tried, as a universal link on a cold
+    // start does.
+    container.read(appRouterProvider).go('${AppRoute.resetPassword.path}?token=mailed-token');
+    await tester.pump();
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<ResetPasswordScreen>(find.byType(ResetPasswordScreen)).token,
+      'mailed-token',
+    );
+  });
+
+  testWidgets('still holds a kept link to the session rules', (tester) async {
+    await launch(tester);
+
+    container.read(appRouterProvider).go('${AppRoute.resetPassword.path}?token=mailed-token');
+    await tester.pump();
+    auth.settleRestore(_reader);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('ignores a held location that leads out of the app', (tester) async {
+    await launch(tester);
+
+    container.read(appRouterProvider).go('/splash?from=//elsewhere.example.com/x');
+    await tester.pump();
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
   testWidgets('does not flash the splash while a sign-in is in flight', (tester) async {
     await launch(tester);
     auth.settleRestore(null);

@@ -76,6 +76,18 @@ class _SessionGate extends ChangeNotifier {
 Page<void> _swipeable(GoRouterState state, Widget child) =>
     CupertinoPage<void>(key: state.pageKey, child: child);
 
+/// The query parameter the splash holds an interrupted location in.
+const String _heldLocation = 'from';
+
+/// [held] only if it is somewhere inside this app. Anything else — an absolute URL, or the
+/// splash itself, which would send the redirect round in a circle — is dropped.
+String? _returnTo(String? held) {
+  if (held == null || !held.startsWith('/') || held.startsWith('//')) {
+    return null;
+  }
+  return Uri.parse(held).path == AppRoute.splash.path ? null : held;
+}
+
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
   final gate = _SessionGate(ref);
@@ -87,7 +99,23 @@ GoRouter appRouter(Ref ref) {
     redirect: (context, state) {
       final location = state.matchedLocation;
       if (!gate.restored) {
-        return location == AppRoute.splash.path ? null : AppRoute.splash.path;
+        if (location == AppRoute.splash.path) {
+          return null;
+        }
+        // A link that launched the app arrives before the session is known. Carried through
+        // the splash rather than dropped, or a mailed token would be lost on a cold start.
+        return Uri(
+          path: AppRoute.splash.path,
+          queryParameters: <String, String>{_heldLocation: state.uri.toString()},
+        ).toString();
+      }
+      if (location == AppRoute.splash.path) {
+        final held = _returnTo(state.uri.queryParameters[_heldLocation]);
+        // Handed back to this redirect as a fresh location, so the rules below still decide
+        // whether this session may see it.
+        if (held != null) {
+          return held;
+        }
       }
 
       // Every screen a person with no session is allowed to reach. Forgetting a password is
