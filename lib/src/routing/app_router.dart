@@ -11,7 +11,9 @@ import '../features/auth/presentation/agreement_document_screen.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/outstanding_agreements_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
+import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/home/presentation/module_picker_screen.dart';
 import '../features/library/presentation/library_screen.dart';
@@ -93,7 +95,9 @@ GoRouter appRouter(Ref ref) {
       final signingIn =
           location == AppRoute.signIn.path ||
           location == AppRoute.register.path ||
-          location == AppRoute.forgotPassword.path;
+          location == AppRoute.forgotPassword.path ||
+          location == AppRoute.resetPassword.path ||
+          location == AppRoute.verifyEmail.path;
       if (!gate.signedIn) {
         return signingIn ? null : AppRoute.signIn.path;
       }
@@ -181,6 +185,18 @@ GoRouter appRouter(Ref ref) {
         path: AppRoute.forgotPassword.path,
         name: AppRoute.forgotPassword.name,
         pageBuilder: (context, state) => _swipeable(state, const ForgotPasswordScreen()),
+      ),
+      GoRoute(
+        path: AppRoute.resetPassword.path,
+        name: AppRoute.resetPassword.name,
+        builder: (context, state) =>
+            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: AppRoute.verifyEmail.path,
+        name: AppRoute.verifyEmail.name,
+        builder: (context, state) =>
+            VerifyEmailScreen(token: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: AppRoute.agreements.path,

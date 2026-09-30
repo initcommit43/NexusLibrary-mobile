@@ -13,6 +13,7 @@ import 'package:nexus_library/src/features/auth/domain/agreement.dart';
 import 'package:nexus_library/src/features/auth/presentation/outstanding_agreements_screen.dart';
 import 'package:nexus_library/src/features/auth/domain/auth_user.dart';
 import 'package:nexus_library/src/features/auth/presentation/register_screen.dart';
+import 'package:nexus_library/src/features/auth/presentation/reset_password_screen.dart';
 import 'package:nexus_library/src/features/auth/presentation/sign_in_screen.dart';
 import 'package:nexus_library/src/features/browse/presentation/browse_screen.dart';
 import 'package:nexus_library/src/features/search/presentation/search_screen.dart';
@@ -112,6 +113,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RegisterScreen), findsOneWidget);
+  });
+
+  testWidgets('opens a mailed reset link while signed out, token and all', (tester) async {
+    await launch(tester);
+    auth.settleRestore(null);
+    await tester.pumpAndSettle();
+
+    container.read(appRouterProvider).go('${AppRoute.resetPassword.path}?token=mailed-token');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<ResetPasswordScreen>(find.byType(ResetPasswordScreen)).token,
+      'mailed-token',
+    );
   });
 
   testWidgets('does not flash the splash while a sign-in is in flight', (tester) async {

@@ -35,6 +35,13 @@ enum AppRoute {
   /// Asks for a link to set a new password. Reachable only while signed out.
   forgotPassword('/forgot-password'),
 
+  /// Where a mailed reset link lands, `?token=` and all. The path is the one the server mails,
+  /// so a universal link can hand it straight over.
+  resetPassword('/reset-password'),
+
+  /// Where a mailed confirmation link lands, on the same terms as [resetPassword].
+  verifyEmail('/verify-email'),
+
   /// The documents a reader has to accept again before the app will let them past.
   agreements('/agreements'),
 
