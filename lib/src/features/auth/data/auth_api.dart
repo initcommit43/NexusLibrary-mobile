@@ -58,6 +58,18 @@ class AuthApi {
     }
   }
 
+  /// Spends a mailed confirmation link. Opens no session: the reader signs in afterwards.
+  ///
+  /// A dead link answers 410, which is how a caller tells "ask for a new one" apart from a
+  /// failure that trying again might fix.
+  Future<void> verifyEmail(String token) async {
+    try {
+      await _dio.post<void>('/auth/verify-email', data: <String, dynamic>{'token': token});
+    } on DioException catch (error) {
+      throw ApiFailure.from(error);
+    }
+  }
+
   /// Sends another confirmation link. For the reader whose password was right but whose
   /// address was never confirmed.
   Future<void> resendVerification(String email) async {

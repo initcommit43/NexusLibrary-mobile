@@ -355,6 +355,26 @@ void main() {
   });
 
   group('verification', () {
+    test('spends the mailed token in the body', () async {
+      final built = _build((_) => ResponseBody.fromString('', 204));
+
+      await built.api.verifyEmail('mailed-token');
+
+      expect(built.adapter.received.single.path, '/auth/verify-email');
+      expect(built.adapter.received.single.data, <String, dynamic>{'token': 'mailed-token'});
+    });
+
+    test('reports a dead link as gone', () async {
+      final built = _build(
+        (_) => _json(<String, dynamic>{'message': 'That link has expired.'}, status: 410),
+      );
+
+      await expectLater(
+        built.api.verifyEmail('spent'),
+        throwsA(isA<ServerFailure>().having((f) => f.status, 'status', 410)),
+      );
+    });
+
     test('asks for another confirmation link by address', () async {
       final built = _build((_) => ResponseBody.fromString('', 204));
 
