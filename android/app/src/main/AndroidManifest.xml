@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The template declares this only in the debug and profile manifests, for the tool's own
+         connection, so a release build had no network at all while every debug build worked. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="NexusLibrary"
         android:name="${applicationName}"
