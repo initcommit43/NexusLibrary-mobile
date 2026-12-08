@@ -5,7 +5,7 @@
 <h1 align="center">NexusLibrary — Mobile</h1>
 
 <p align="center">
-  One library for everything you play, watch and read — games, films, TV, anime, manga and books.<br>
+  One library for everything you play, watch and read.<br>
   The Flutter client for <a href="https://github.com/initcommit43/NexusLibrary">NexusLibrary</a>.
 </p>
 
@@ -18,6 +18,7 @@
 ## Contents
 
 - [About](#about)
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [How it is built](#how-it-is-built)
 - [Getting started](#getting-started)
@@ -37,6 +38,36 @@ was drawn first and built from the drawing, in light and dark.
 
 iOS is the target platform. Development runs on Windows against the Android emulator, and the
 iOS build comes from a macOS runner in CI.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-modules.png" width="150" alt="Module picker"><br><sub>Modules</sub></td>
+    <td align="center"><img src="docs/screenshots/02-anime-home.png" width="150" alt="Anime home page"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/03-anime-library.png" width="150" alt="Anime library"><br><sub>Library</sub></td>
+    <td align="center"><img src="docs/screenshots/04-anime-browse.png" width="150" alt="Anime browse page"><br><sub>Browse</sub></td>
+    <td align="center"><img src="docs/screenshots/06-detail.png" width="150" alt="Title page"><br><sub>Title page</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/07-edit-sheet.png" width="150" alt="Edit sheet"><br><sub>Edit sheet</sub></td>
+    <td align="center"><img src="docs/screenshots/05-profile.png" width="150" alt="Profile"><br><sub>Profile</sub></td>
+    <td align="center"><img src="docs/screenshots/08-games-home.png" width="150" alt="Games home page"><br><sub>Games</sub></td>
+    <td align="center"><img src="docs/screenshots/09-games-library.png" width="150" alt="Games library"><br><sub>Games library</sub></td>
+    <td align="center"><img src="docs/screenshots/10-film-home.png" width="150" alt="Film and TV home page"><br><sub>Film &amp; TV</sub></td>
+  </tr>
+</table>
+
+### Dark
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01-modules-dark.png" width="150" alt="Module picker, dark"><br><sub>Modules</sub></td>
+    <td align="center"><img src="docs/screenshots/02-anime-home-dark.png" width="150" alt="Anime home page, dark"><br><sub>Home</sub></td>
+    <td align="center"><img src="docs/screenshots/06-detail-dark.png" width="150" alt="Title page, dark"><br><sub>Title page</sub></td>
+    <td align="center"><img src="docs/screenshots/05-profile-dark.png" width="150" alt="Profile, dark"><br><sub>Profile</sub></td>
+  </tr>
+</table>
 
 ## Features
 
