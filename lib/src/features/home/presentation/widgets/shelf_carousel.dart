@@ -119,13 +119,13 @@ class _ShelfCard extends ConsumerWidget {
 
   /// What sits under the caption. A title with something to count gets its step and its
   /// figure; a film counts nothing, so the one thing left to say about it is that it has been
-  /// watched. A catalogue cover, which is neither, gets no footer at all.
+  /// watched. Anything else — a catalogue cover, a game with no playtime — gets no footer.
   Widget? _footer() {
     final progress = poster.progress;
     if (progress != null) return _ProgressFooter(progress: progress);
 
     final entryId = poster.entryId;
-    return entryId == null ? null : _WatchedMark(entryId: entryId);
+    return entryId == null || !poster.marksWatched ? null : _WatchedMark(entryId: entryId);
   }
 
   @override
