@@ -19,8 +19,7 @@ import '../../domain/home_shelf.dart';
 ///
 /// A catalogue shelf scrolls sideways and is allowed to run off the right edge. A row that
 /// stopped short of the edge would look finished when it is not — the bleed is what says there
-/// is more. A shelf that [HomeShelf.wraps] is the exception, laid out as the library's grid
-/// instead, with every title on screen.
+/// is more. A [HomeShelf.twoRows] shelf runs two rows deep instead of one.
 class ShelfCarousel extends StatelessWidget {
   const ShelfCarousel({required this.shelf, this.onSeeAll, super.key});
 
@@ -38,7 +37,7 @@ class ShelfCarousel extends StatelessWidget {
           child: _SectionHead(label: shelf.label, onSeeAll: onSeeAll),
         ),
         const SizedBox(height: NexusSpacing.sm),
-        if (shelf.wraps) _ShelfGrid(shelf: shelf) else _ShelfRow(shelf: shelf),
+        if (shelf.twoRows) _ShelfTwoRows(shelf: shelf) else _ShelfRow(shelf: shelf),
       ],
     );
   }
@@ -68,54 +67,51 @@ class _ShelfRow extends StatelessWidget {
   }
 }
 
-/// Every title, three across and as many rows as it takes, in the shelf's own order.
+/// The page's lead shelf: two rows that scroll sideways together, filled a column at a time.
 ///
-/// Built as rows of fixed-width cards rather than a Wrap: three widths and two gaps add up to
-/// the screen only to within rounding, and a Wrap that came up a hair short would drop the
-/// third card of every row onto a line of its own.
-class _ShelfGrid extends StatelessWidget {
-  const _ShelfGrid({required this.shelf});
+/// Two rather than all of them so a long list cannot push the rest of the page down. Same
+/// cards and same bleed as any other row — only the depth differs.
+class _ShelfTwoRows extends StatelessWidget {
+  const _ShelfTwoRows({required this.shelf});
 
   final HomeShelf shelf;
 
+  static const int _rows = 2;
+
   @override
   Widget build(BuildContext context) {
-    final width = PosterCard.gridWidthFor(MediaQuery.sizeOf(context).width);
-    const columns = PosterCard.gridColumns;
     final posters = shelf.posters;
+    final rows = posters.length < _rows ? posters.length : _rows;
+    final cardHeight = PosterCard.heightFor(PosterCard.defaultWidth, withFooter: shelf.hasFooters);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: NexusSpacing.screenMargin),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (var start = 0; start < posters.length; start += columns) ...<Widget>[
-            if (start > 0) const SizedBox(height: PosterCard.gridRowGap),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (var i = start; i < start + columns && i < posters.length; i++) ...<Widget>[
-                  if (i > start) const SizedBox(width: PosterCard.gridColumnGap),
-                  _ShelfCard(
-                    key: ValueKey<String>(posters[i].key),
-                    poster: posters[i],
-                    width: width,
-                  ),
-                ],
+    return SizedBox(
+      height: rows * cardHeight + (rows - 1) * PosterCard.gridRowGap,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(left: NexusSpacing.screenMargin),
+        itemCount: (posters.length + _rows - 1) ~/ _rows,
+        separatorBuilder: (context, index) => const SizedBox(width: NexusSpacing.sm),
+        itemBuilder: (context, column) {
+          final first = column * _rows;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (var i = first; i < first + _rows && i < posters.length; i++) ...<Widget>[
+                if (i > first) const SizedBox(height: PosterCard.gridRowGap),
+                _ShelfCard(key: ValueKey<String>(posters[i].key), poster: posters[i]),
               ],
-            ),
-          ],
-        ],
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _ShelfCard extends ConsumerWidget {
-  const _ShelfCard({required this.poster, this.width = PosterCard.defaultWidth, super.key});
+  const _ShelfCard({required this.poster, super.key});
 
   final HomePoster poster;
-  final double width;
 
   /// What sits under the caption. A title with something to count gets its step and its
   /// figure; a film counts nothing, so the one thing left to say about it is that it has been
@@ -137,7 +133,7 @@ class _ShelfCard extends ConsumerWidget {
         title: poster.title,
         caption: poster.caption,
         coverUrl: poster.coverUrl,
-        width: width,
+        width: PosterCard.defaultWidth,
         status: poster.showsStatus
             ? ref.watch(trackedStatusProvider(poster.source, poster.externalId))
             : null,

@@ -27,7 +27,11 @@ Future<List<HomeShelf>> homeShelves(Ref ref) async {
     ..._inProgress(module, library),
     ...await _catalogue(ref, module),
   ];
-  return shelves.where((shelf) => shelf.posters.isNotEmpty).toList();
+  final shown = shelves.where((shelf) => shelf.posters.isNotEmpty).toList();
+  // A catalogue row never leads deep: with nothing of the reader's own to show, the page is
+  // a browse page and every row is equal.
+  if (shown.isNotEmpty && shown.first.mediaType == null) shown[0] = shown.first.asTwoRows();
+  return shown;
 }
 
 /// What airs next, soonest first, and only from what the reader is watching.
@@ -57,7 +61,6 @@ List<HomeShelf> _airing(NexusModule module, List<TrackedItem> library) {
     HomeShelf(
       key: 'airing',
       label: 'Airing',
-      wraps: true,
       posters: counting
           .map(
             (row) => HomePoster(
@@ -100,7 +103,6 @@ List<HomeShelf> _inProgress(NexusModule module, List<TrackedItem> library) {
       HomeShelf(
         key: 'in-progress-${type.mediaType.wire}',
         label: inProgressShelfLabel(module, type),
-        wraps: true,
         posters: library
             .where(
               (entry) =>

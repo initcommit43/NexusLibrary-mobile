@@ -116,7 +116,7 @@ class HomeShelf {
     required this.label,
     required this.posters,
     this.mediaType,
-    this.wraps = false,
+    this.twoRows = false,
   });
 
   final String key;
@@ -127,13 +127,18 @@ class HomeShelf {
   /// reader's own shelves: those are their library, and the way through is the library.
   final MediaType? mediaType;
 
-  /// Laid out as a grid showing every title rather than a sideways carousel. The reader's own
-  /// shelves wrap: what they are partway through is the point of the page, and a title cut
-  /// off past the edge is one they would have to go looking for.
-  final bool wraps;
+  /// Two rows deep rather than one. Only the page's lead shelf is, and only when it is the
+  /// reader's own: it answers what the page is opened for, and earns the room.
+  final bool twoRows;
+
+  HomeShelf asTwoRows() =>
+      HomeShelf(key: key, label: label, posters: posters, mediaType: mediaType, twoRows: true);
 
   /// A shelf's cards all carry a footer or none do, which is what keeps them one size.
-  bool get hasFooters => posters.any((poster) => poster.progress != null);
+  /// The "Watched" mark is a footer too, and the row is sized from this before it builds.
+  bool get hasFooters => posters.any(
+    (poster) => poster.progress != null || (poster.marksWatched && poster.entryId != null),
+  );
 }
 
 /// When the next episode lands, in the words the design uses.
