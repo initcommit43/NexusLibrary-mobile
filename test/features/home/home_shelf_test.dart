@@ -9,12 +9,13 @@ import 'package:nexus_library/src/features/library/domain/tracked_item.dart';
 
 TrackedItem _entry({
   Map<String, dynamic> metadata = const <String, dynamic>{},
+  MediaType mediaType = MediaType.anime,
   int? progressCurrent,
   int? progressMax,
   ProgressUnit? progressUnit,
 }) => TrackedItem(
   id: 1,
-  mediaType: MediaType.anime,
+  mediaType: mediaType,
   source: Source.anilist,
   externalId: '1',
   title: 'Frieren',
@@ -188,6 +189,11 @@ void main() {
         progressCaption(_entry(progressCurrent: 18, progressUnit: ProgressUnit.episodes)),
         'Ep 18',
       );
+    });
+
+    test('falls back to the medium when the source sent no unit', () {
+      expect(progressCaption(_entry(mediaType: MediaType.book, progressCurrent: 143)), 'Page 143');
+      expect(progressCaption(_entry(mediaType: MediaType.manga, progressCurrent: 40)), 'Ch 40');
     });
 
     test('shows playtime in hours, with nothing to be out of', () {

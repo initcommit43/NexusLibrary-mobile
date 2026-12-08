@@ -83,11 +83,7 @@ String progressLine(TrackedItem entry) {
     return '${(current / 60).round()} h';
   }
 
-  final noun = switch (entry.progressUnit) {
-    ProgressUnit.chapters => 'Ch',
-    ProgressUnit.pages => 'Page',
-    _ => 'Ep',
-  };
+  final noun = progressNoun(entry);
   final max = entry.progressMax;
   return max == null ? '$noun $current' : '$noun $current of $max';
 }
