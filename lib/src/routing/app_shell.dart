@@ -34,19 +34,18 @@ class AppShell extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: SafeArea(
-              top: false,
-              child: NexusTabBar(
-                tabs: tabs,
-                current: navigationShell.currentIndex,
-                // Tapping the tab already on screen returns it to its first route, which is
-                // what iOS does and what a reader deep in a stack expects.
-                onSelected: (index) => navigationShell.goBranch(
-                  index,
-                  initialLocation: index == navigationShell.currentIndex,
-                ),
-                onSearch: () => openSearch(context),
+            // No SafeArea: the bar measures the bottom inset itself, so the system's gap and
+            // its own are not stacked.
+            child: NexusTabBar(
+              tabs: tabs,
+              current: navigationShell.currentIndex,
+              // Tapping the tab already on screen returns it to its first route, which is
+              // what iOS does and what a reader deep in a stack expects.
+              onSelected: (index) => navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
               ),
+              onSearch: () => openSearch(context),
             ),
           ),
         ],
