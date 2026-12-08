@@ -130,6 +130,13 @@ void main() {
       );
     });
 
+    test('counts a book in pages even when its source sent no unit', () {
+      expect(
+        progressLine(_entry(1, mediaType: MediaType.book, progressUnit: null, progressCurrent: 143)),
+        'Page 143',
+      );
+    });
+
     test('shows playtime in hours', () {
       expect(
         progressLine(_entry(1,

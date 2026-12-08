@@ -105,3 +105,18 @@ class TrackedItem {
   /// a title nothing has happened to yet.
   final DateTime? lastActivityAt;
 }
+
+/// What one step of an entry's progress is called on a card: "Ep", "Ch" or "Page".
+///
+/// The medium decides when the source sent no unit. A book whose page count nobody knew still
+/// counts pages, and "Ep 143" under it reads as a bug.
+String progressNoun(TrackedItem entry) => switch (entry.progressUnit) {
+  ProgressUnit.episodes => 'Ep',
+  ProgressUnit.chapters => 'Ch',
+  ProgressUnit.pages => 'Page',
+  _ => switch (entry.mediaType) {
+    MediaType.book => 'Page',
+    MediaType.manga => 'Ch',
+    _ => 'Ep',
+  },
+};
