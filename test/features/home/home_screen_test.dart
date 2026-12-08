@@ -377,8 +377,8 @@ void main() {
       expect(
         tester.getSize(cardOf('Frieren')),
         Size(
-          PosterCard.gridWidthFor(402),
-          PosterCard.heightFor(PosterCard.gridWidthFor(402), withFooter: true),
+          PosterCard.defaultWidth,
+          PosterCard.heightFor(PosterCard.defaultWidth, withFooter: true),
         ),
       );
       expect(
@@ -465,43 +465,49 @@ void main() {
     Finder shelfOf(String title) =>
         find.ancestor(of: cardOf(title), matching: find.byType(ShelfCarousel));
 
-    testWidgets('wrap three across with every title shown, in order', (
+    testWidgets('run two rows deep, filled a column at a time', (
       tester,
     ) async {
       await pump(tester, watching);
 
-      for (var id = 1; id <= 7; id++) {
-        expect(cardOf('Show $id'), findsOneWidget);
-      }
       final first = tester.getTopLeft(cardOf('Show 1'));
-      expect(tester.getTopLeft(cardOf('Show 3')).dy, first.dy);
-      expect(tester.getTopLeft(cardOf('Show 4')).dx, first.dx);
-      expect(tester.getTopLeft(cardOf('Show 4')).dy, greaterThan(first.dy));
-      expect(tester.getTopLeft(cardOf('Show 7')).dx, first.dx);
-
-      // Flush to both margins, with the library grid's gaps between.
       expect(first.dx, NexusSpacing.screenMargin);
+      expect(tester.getTopLeft(cardOf('Show 2')).dx, first.dx);
       expect(
-        tester.getTopRight(cardOf('Show 3')).dx,
-        closeTo(402 - NexusSpacing.screenMargin, 0.001),
-      );
-      expect(
-        tester.getTopLeft(cardOf('Show 4')).dy -
+        tester.getTopLeft(cardOf('Show 2')).dy -
             tester.getBottomLeft(cardOf('Show 1')).dy,
         PosterCard.gridRowGap,
       );
+      expect(tester.getTopLeft(cardOf('Show 3')).dy, first.dy);
+      expect(
+        tester.getTopLeft(cardOf('Show 3')).dx,
+        first.dx + PosterCard.defaultWidth + NexusSpacing.sm,
+      );
     });
 
-    testWidgets('do not scroll sideways', (tester) async {
+    testWidgets('scroll the rest into view sideways', (tester) async {
       await pump(tester, watching);
 
-      expect(
-        find.descendant(
-          of: shelfOf('Show 1'),
-          matching: find.byType(Scrollable),
-        ),
-        findsNothing,
+      final row = tester.widget<ListView>(
+        find.descendant(of: shelfOf('Show 1'), matching: find.byType(ListView)),
       );
+      expect(row.scrollDirection, Axis.horizontal);
+
+      await tester.dragUntilVisible(
+        cardOf('Show 7'),
+        find.descendant(of: shelfOf('Show 1'), matching: find.byType(ListView)),
+        const Offset(-200, 0),
+      );
+      expect(cardOf('Show 7'), findsOneWidget);
+    });
+
+    testWidgets('stay one row deep while there is only one title', (
+      tester,
+    ) async {
+      await pump(tester, <TrackedItem>[_entry(1, title: 'Show 1')]);
+
+      final row = find.descendant(of: shelfOf('Show 1'), matching: find.byType(ListView));
+      expect(tester.getSize(row).height, tester.getSize(cardOf('Show 1')).height);
     });
 
     testWidgets('leave the catalogue rows as sideways carousels', (

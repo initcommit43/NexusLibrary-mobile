@@ -297,7 +297,7 @@ void main() {
     expect((watching.progress?.entryId, watching.progress?.stepLabel), (2, 'Ep'));
   });
 
-  test('the reader own shelves wrap; the catalogue rows carousel with nothing to step', () async {
+  test('only the lead shelf runs two rows; the catalogue rows have nothing to step', () async {
     container = containerFor(<TrackedItem>[
       _entry(1, title: 'Counting down', airsIn: const Duration(hours: 3), progressCurrent: 9),
       _entry(2, title: 'Just watching', progressCurrent: 18),
@@ -306,12 +306,9 @@ void main() {
 
     final shelves = await container.read(homeShelvesProvider.future);
 
-    expect(shelves.where((s) => s.wraps).map((s) => s.label), <String>[
-      'Airing',
-      'Watching',
-      'Reading',
-    ]);
-    final catalogue = shelves.where((s) => !s.wraps);
+    expect(shelves.where((s) => s.twoRows).map((s) => s.label), <String>['Airing']);
+    expect(shelves.take(3).map((s) => s.label), <String>['Airing', 'Watching', 'Reading']);
+    final catalogue = shelves.where((s) => s.mediaType != null);
     expect(catalogue, hasLength(4));
     expect(catalogue.every((s) => !s.hasFooters), isTrue);
     expect(catalogue.first.posters.single.source, Source.anilist);
@@ -325,8 +322,18 @@ void main() {
     final shelves = await container.read(homeShelvesProvider.future);
 
     // The reader's own shelves are their library, which the tab already reaches.
-    expect(shelves.where((s) => s.wraps).every((s) => s.mediaType == null), isTrue);
-    expect(shelves.where((s) => !s.wraps).every((s) => s.mediaType != null), isTrue);
+    expect(shelves.first.label, 'Watching');
+    expect(shelves.first.mediaType, isNull);
+    expect(shelves.skip(1).every((s) => s.mediaType != null), isTrue);
+  });
+
+  test('a page with nothing of the reader own leads with no deep row', () async {
+    container = containerFor(<TrackedItem>[]);
+
+    final shelves = await container.read(homeShelvesProvider.future);
+
+    expect(shelves, isNotEmpty);
+    expect(shelves.any((s) => s.twoRows), isFalse);
   });
 
   test('airing and watching covers carry no badge; the other shelves keep theirs', () async {

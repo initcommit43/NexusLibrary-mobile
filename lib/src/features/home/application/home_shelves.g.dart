@@ -65,4 +65,4 @@ final class HomeShelvesProvider
   }
 }
 
-String _$homeShelvesHash() => r'5e93b18ccc4008d79bc2f01179d8d149f5b152ef';
+String _$homeShelvesHash() => r'37001965fcff0d24771aa4fc3ee61ecb34f5ecc1';
