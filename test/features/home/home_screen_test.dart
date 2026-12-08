@@ -280,6 +280,25 @@ void main() {
     expect(api.statuses, <(int, TrackingStatus?)>[(7, TrackingStatus.completed)]);
   });
 
+  testWidgets('a game with no playtime is not offered "Watched"', (tester) async {
+    await pump(
+      tester,
+      <TrackedItem>[
+        _entry(
+          8,
+          title: 'Hades II',
+          mediaType: MediaType.game,
+          progressCurrent: null,
+          progressMax: null,
+          progressUnit: null,
+        ),
+      ],
+      module: 'games',
+    );
+
+    expect(find.descendant(of: cardOf('Hades II'), matching: find.text('Watched')), findsNothing);
+  });
+
   testWidgets('a card opens its title, and the step button does not', (tester) async {
     await pump(tester, <TrackedItem>[_entry(1, title: 'Frieren')]);
 

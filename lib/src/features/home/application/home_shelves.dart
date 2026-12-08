@@ -137,6 +137,7 @@ HomePoster _poster(TrackedItem entry) {
     rating: repeats || entry.progressUnit == null ? entry.rating : null,
     progress: progress,
     showsStatus: !_watchedTypes.contains(entry.mediaType),
+    marksWatched: entry.mediaType == MediaType.movie,
   );
 }
 

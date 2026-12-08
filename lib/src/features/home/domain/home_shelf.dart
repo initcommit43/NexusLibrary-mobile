@@ -21,6 +21,7 @@ class HomePoster {
     this.rating,
     this.progress,
     this.showsStatus = true,
+    this.marksWatched = false,
   });
 
   /// Unique within a shelf; an entry id where there is one, otherwise the external id.
@@ -53,6 +54,10 @@ class HomePoster {
   /// everything on Airing and Watching is in progress, so a play glyph on each repeats the
   /// heading.
   final bool showsStatus;
+
+  /// Whether the footer offers "Watched". Only a film earns it: a game or a book can also
+  /// have nothing to count, and "Watched" under either is simply the wrong word.
+  final bool marksWatched;
 }
 
 /// One entry's progress, as a home card's footer needs it.
