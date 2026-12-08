@@ -46,14 +46,22 @@ class NexusTabBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final VoidCallback? onSearch;
 
+  /// The gap under the bar: the system's inset where there is one, otherwise the bar's own.
+  ///
+  /// The larger of the two rather than both. A home indicator already keeps the bar clear of
+  /// the edge, and adding a margin on top of it floated the bar well above where a thumb
+  /// rests.
+  static double bottomGap(BuildContext context) =>
+      MediaQuery.viewPaddingOf(context).bottom.clamp(NexusSpacing.md, double.infinity);
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         NexusSpacing.md,
         0,
         NexusSpacing.md,
-        NexusSpacing.md,
+        bottomGap(context),
       ),
       child: Row(
         children: <Widget>[
